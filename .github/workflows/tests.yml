@@ -1,0 +1,36 @@
+# Unit tests (Jest: money math, splitting, balances, SQLite migrations and
+# queries on node:sqlite), typecheck, lint and translations.
+# Locally: npx jest && npx tsc --noEmit && npx expo lint && node scripts/i18n_check.mjs
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Unit tests
+        run: npx jest --ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npx expo lint
+
+      - name: Translations
+        run: node scripts/i18n_check.mjs
