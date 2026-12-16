@@ -92,7 +92,8 @@ describe('editing', () => {
     await db.updateExpense(e, { title: ' Pizza i cola ', amount: 400, paidBy: bo, date: '2026-12-14', category: 'food', note: 'Na plaży', shares: [{ memberId: me, amount: 200 }, { memberId: cy, amount: 200 }] });
     const got = await db.getExpense(e);
     expect(got).toMatchObject({ title: 'Pizza i cola', amount: 400, paidBy: bo, date: '2026-12-14', category: 'food', note: 'Na plaży' });
-    expect(got!.shares.sort((a, b) => a.amount - b.amount)).toEqual([{ memberId: me, amount: 200 }, { memberId: cy, amount: 200 }]);
+    expect(got!.shares).toHaveLength(2);
+    expect(got!.shares).toEqual(expect.arrayContaining([{ memberId: me, amount: 200 }, { memberId: cy, amount: 200 }]));
     const o = await db.groupOverview(id);
     expect(Object.fromEntries(o.balances)).toEqual({ [me]: -200, [bo]: 400, [cy]: -200 });
     await expect(db.updateExpense(e, { title: 'x', amount: 5, paidBy: me, date: '2026-12-14', category: null, note: null, shares: [{ memberId: me, amount: 4 }] })).rejects.toThrow('do not add up');
