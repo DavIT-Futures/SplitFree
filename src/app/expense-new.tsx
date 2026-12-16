@@ -1,22 +1,32 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Amount, Button, Chip, Field, s, SectionTitle } from '@/components/ui';
-import { addExpense, getGroup, listMembers, type Group, type Member } from '@/db/database';
+import { addExpense, deleteExpense, getExpense, getGroup, listMembers, updateExpense, type Group, type Member } from '@/db/database';
 import { today } from '@/dates';
+import { CATEGORIES, categoryName, guessCategory, type CategoryKey } from '@/money/categories';
 import { formatAmount, formatNumber, parseAmount } from '@/money/money';
-import { checkExact, checkPercent, equalPercents, parsePercent, splitEqual, splitPercent, type Share } from '@/money/split';
+import { checkExact, checkPercent, equalPercents, inferSplit, parsePercent, splitEqual, splitPercent, splitWeighted, type Share } from '@/money/split';
 import { lang, tr } from '@/i18n';
 import { colors } from '@/theme';
 
-type Mode = 'equal' | 'percent' | 'exact';
+type Mode = 'equal' | 'percent' | 'exact' | 'shares';
+
+const yesterday = () => today(new Date(Date.now() - 86_400_000));
+const validDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
+/** Amount for an input field, without thousands separators: 123456 → "1234,56". */
+const editText = (minor: number) => ((s) => (lang === 'pl' ? s.replace('.', ',') : s))((minor / 100).toFixed(2));
+/** "2", "1,5" → 2, 1.5; empty → 0; null when malformed. */
+const parseWeight = (v: string) => (v.trim() === '' ? 0 : /^\d{1,3}([.,]\d{1,2})?$/.test(v.trim()) ? Number(v.trim().replace(',', '.')) : null);
 
 /** 3333 → "33,33" (hundredths of a percent, shown like money). */
 const percentText = (p: number) => formatNumber(p, lang).replace(/[,.]00$/, '');
 
+/** New expense, or editing one (expenseId). */
 export default function NewExpenseScreen() {
-  const { groupId } = useLocalSearchParams<{ groupId: string }>();
+  const { groupId, expenseId } = useLocalSearchParams<{ groupId: string; expenseId?: string }>();
   const [group, setGroup] = useState<Group | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [title, setTitle] = useState('');
@@ -26,17 +36,43 @@ export default function NewExpenseScreen() {
   const [between, setBetween] = useState<Set<string>>(new Set());
   const [percentInput, setPercentInput] = useState<Record<string, string>>({});
   const [exactInput, setExactInput] = useState<Record<string, string>>({});
+  const [weightInput, setWeightInput] = useState<Record<string, string>>({});
+  const [date, setDate] = useState(today());
+  const [category, setCategory] = useState<CategoryKey | null>(null);
+  const categoryTouched = useRef(false);
+  const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([getGroup(groupId), listMembers(groupId)]).then(([g, m]) => {
+    Promise.all([getGroup(groupId), listMembers(groupId), expenseId ? getExpense(expenseId) : null]).then(([g, m, e]) => {
       setGroup(g);
       setMembers(m);
       setPaidBy((m.find((x) => x.isMe) ?? m[0])?.id ?? null);
       setBetween(new Set(m.map((x) => x.id)));
       setPercentInput(Object.fromEntries(equalPercents(m.map((x) => x.id)).map((p) => [p.memberId, percentText(p.percent)])));
+      setWeightInput(Object.fromEntries(m.map((x) => [x.id, '1'])));
+      if (e) {
+        setTitle(e.title);
+        setAmountText(editText(e.amount));
+        setPaidBy(e.paidBy);
+        setDate(e.date);
+        setCategory((e.category as CategoryKey) ?? null);
+        categoryTouched.current = true;
+        setNote(e.note ?? '');
+        const how = inferSplit(e.amount, e.shares, m.map((x) => x.id));
+        if (how.mode === 'equal') setBetween(new Set(how.between));
+        else {
+          setMode('exact');
+          setExactInput(Object.fromEntries(e.shares.map((x) => [x.memberId, editText(x.amount)])));
+        }
+      }
     });
-  }, [groupId]);
+  }, [groupId, expenseId]);
+
+  function onTitle(v: string) {
+    setTitle(v);
+    if (!categoryTouched.current) setCategory(guessCategory(v));
+  }
 
   const amount = parseAmount(amountText);
 
@@ -48,12 +84,16 @@ export default function NewExpenseScreen() {
   const percentCheck = checkPercent(percents.map((p) => ({ memberId: p.memberId, percent: p.percent ?? 0 })));
   const exactShares: Share[] = exact.map((x) => ({ memberId: x.memberId, amount: x.amount ?? 0 }));
   const exactCheck = checkExact(amount ?? 0, exactShares);
+  const weights = members.map((m) => ({ memberId: m.id, weight: parseWeight(weightInput[m.id] ?? '') }));
+  const weightBad = weights.some((w) => w.weight === null);
+  const weightSum = weights.reduce((a, w) => a + (w.weight ?? 0), 0);
 
   let shares: Share[] = [];
   if (amount) {
     if (mode === 'equal') shares = splitEqual(amount, members.filter((m) => between.has(m.id)).map((m) => m.id));
     else if (mode === 'percent' && !percentBad && percentCheck.ok) shares = splitPercent(amount, percents.map((p) => ({ memberId: p.memberId, percent: p.percent ?? 0 })));
     else if (mode === 'exact' && !exactBad && exactCheck.ok) shares = exactShares.filter((x) => x.amount !== 0);
+    else if (mode === 'shares' && !weightBad && weightSum > 0) shares = splitWeighted(amount, weights.map((w) => ({ memberId: w.memberId, weight: w.weight ?? 0 })));
   }
 
   function toggle(id: string) {
@@ -69,9 +109,28 @@ export default function NewExpenseScreen() {
     if (!paidBy) return setError(tr('Wybierz, kto płacił.'));
     if (mode === 'percent' && (percentBad || !percentCheck.ok)) return setError(tr('Procenty muszą dawać razem 100%.'));
     if (mode === 'exact' && (exactBad || !exactCheck.ok)) return setError(tr('Kwoty muszą dawać razem całą sumę wydatku.'));
+    if (mode === 'shares' && (weightBad || weightSum <= 0)) return setError(tr('Podaj udziały, np. 2 i 1.'));
     if (!shares.length) return setError(tr('Wybierz, między kogo podzielić.'));
-    await addExpense({ groupId, kind: 'expense', title, amount, paidBy, date: today(), category: null, note: null, shares });
+    if (!validDate(date)) return setError(tr('Podaj datę jak 2026-12-31.'));
+    const fields = { title, amount, paidBy, date, category, note: note.trim() || null, shares };
+    if (expenseId) await updateExpense(expenseId, fields);
+    else await addExpense({ groupId, kind: 'expense', ...fields });
     router.back();
+  }
+
+  function remove() {
+    if (!expenseId) return;
+    Alert.alert(tr('Usunąć?'), title, [
+      { text: tr('Anuluj'), style: 'cancel' },
+      {
+        text: tr('Usuń'),
+        style: 'destructive',
+        onPress: async () => {
+          await deleteExpense(expenseId);
+          router.back();
+        },
+      },
+    ]);
   }
 
   if (!group) return <View style={s.screen} />;
@@ -99,7 +158,19 @@ export default function NewExpenseScreen() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <Field label={tr('Za co')} value={title} onChangeText={setTitle} placeholder={tr('np. Zakupy, paliwo, nocleg')} autoFocus testID="title" />
+      <Stack.Screen
+        options={{
+          title: expenseId ? tr('Edytuj wydatek') : tr('Nowy wydatek'),
+          headerRight: expenseId
+            ? () => (
+                <Pressable onPress={remove} hitSlop={12} accessibilityLabel={tr('Usuń')}>
+                  <Ionicons name="trash-outline" size={22} color={colors.error} />
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
+      <Field label={tr('Za co')} value={title} onChangeText={onTitle} placeholder={tr('np. Zakupy, paliwo, nocleg')} autoFocus={!expenseId} testID="title" />
       <Field label={tr('Kwota ({currency})', { currency: group.currency })} value={amountText} onChangeText={setAmountText} keyboardType="decimal-pad" placeholder="0,00" testID="amount" />
 
       <SectionTitle>{tr('Kto płacił')}</SectionTitle>
@@ -114,6 +185,7 @@ export default function NewExpenseScreen() {
         <Chip label={tr('Po równo')} selected={mode === 'equal'} onPress={() => setMode('equal')} />
         <Chip label={tr('Procentowo')} selected={mode === 'percent'} onPress={() => setMode('percent')} />
         <Chip label={tr('Dowolne kwoty')} selected={mode === 'exact'} onPress={() => setMode('exact')} />
+        <Chip label={tr('W udziałach')} selected={mode === 'shares'} onPress={() => setMode('shares')} />
       </View>
 
       {mode === 'equal' && (
@@ -164,6 +236,63 @@ export default function NewExpenseScreen() {
           </Text>
         </>
       )}
+
+      {mode === 'shares' && (
+        <>
+          <Text style={[s.muted, { marginBottom: 8 }]}>{tr('Np. 2 noce i 1 noc: kto ma 2, płaci dwa razy więcej. 0 = nie płaci.')}</Text>
+          {members.map((m, i) => (
+            <View key={m.id} style={[s.row, { paddingVertical: 4 }]}>
+              <Text style={[s.text, { flex: 1 }]}>{m.name}</Text>
+              {shareOf(m.id) !== undefined && <Amount value={shareOf(m.id)!} currency={group.currency} style={{ fontWeight: '400', marginRight: 12, color: colors.muted }} />}
+              <TextInput
+                value={weightInput[m.id] ?? ''}
+                onChangeText={(v) => setWeightInput({ ...weightInput, [m.id]: v })}
+                keyboardType="decimal-pad"
+                placeholder="0"
+                placeholderTextColor={colors.muted}
+                testID={`weight-${i}`}
+                style={[s.input, { width: 80, textAlign: 'right', paddingVertical: 6 }]}
+              />
+              <Text style={[s.muted, { width: 40, marginLeft: 6 }]}>×</Text>
+            </View>
+          ))}
+          {weightBad && <Text style={[s.muted, { color: colors.error }]}>{tr('Udział to liczba, np. 1, 2 albo 1,5.')}</Text>}
+        </>
+      )}
+
+      <SectionTitle>{tr('Kategoria')}</SectionTitle>
+      <View style={s.chips}>
+        {CATEGORIES.map((c) => (
+          <Pressable
+            key={c.key}
+            onPress={() => {
+              categoryTouched.current = true;
+              setCategory(category === c.key ? null : c.key);
+            }}
+            style={[s.chip, { flexDirection: 'row', alignItems: 'center', gap: 6 }, category === c.key && s.chipSelected]}
+            accessibilityState={{ selected: category === c.key }}
+          >
+            <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={16} color={category === c.key ? colors.onAccent : colors.muted} />
+            <Text style={[s.chipText, category === c.key && { color: colors.onAccent }]}>{categoryName(c.key)}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <SectionTitle>{tr('Data')}</SectionTitle>
+      <View style={[s.chips, { alignItems: 'center' }]}>
+        <Chip label={tr('Dziś')} selected={date === today()} onPress={() => setDate(today())} />
+        <Chip label={tr('Wczoraj')} selected={date === yesterday()} onPress={() => setDate(yesterday())} />
+        <TextInput
+          value={date}
+          onChangeText={setDate}
+          placeholder="2026-12-31"
+          placeholderTextColor={colors.muted}
+          maxLength={10}
+          style={[s.input, { width: 130, paddingVertical: 6, marginBottom: 8, borderColor: validDate(date) ? colors.border : colors.error }]}
+        />
+      </View>
+
+      <Field label={tr('Notatka (opcjonalnie)')} value={note} onChangeText={setNote} multiline placeholder={tr('np. numer paragonu, kto jeszcze nie oddał')} />
 
       {error && <Text style={[s.muted, { color: colors.error, marginTop: 8 }]}>{error}</Text>}
       <Button title={tr('Zapisz')} onPress={save} />

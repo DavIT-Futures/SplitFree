@@ -12,6 +12,7 @@ import { useDataVersion } from '@/db/store';
 import { today } from '@/dates';
 import { plural, tr } from '@/i18n';
 import { pairwiseDebts } from '@/money/balance';
+import { categoryIcon, categoryName } from '@/money/categories';
 import { colors } from '@/theme';
 
 type Overview = Awaited<ReturnType<typeof groupOverview>>;
@@ -72,6 +73,10 @@ export default function GroupScreen() {
       { text: tr('Usuń'), style: 'destructive', onPress: () => deleteExpense(expenseId) },
     ]);
   const before = pairwiseDebts(expenses).length;
+  const spent = expenses.filter((e) => e.kind === 'expense').reduce((a, e) => a + e.amount, 0);
+  const sums = new Map<string, number>();
+  for (const e of expenses) if (e.kind === 'expense') sums.set(e.category ?? 'other', (sums.get(e.category ?? 'other') ?? 0) + e.amount);
+  const byCategory = [...sums].sort((a, b) => b[1] - a[1]);
   const name = (memberId: string) => members.find((m) => m.id === memberId)?.name ?? '?';
 
   return (
@@ -98,11 +103,19 @@ export default function GroupScreen() {
             </Card>
           </Pressable>
         )}
-        <SectionTitle>{tr('Saldo')}</SectionTitle>
+        <View style={[s.row, { alignItems: 'flex-end' }]}>
+          <SectionTitle>{tr('Saldo')}</SectionTitle>
+          <Pressable onPress={() => router.push({ pathname: '/members', params: { groupId: group.id } })} hitSlop={10} style={{ marginBottom: 8 }}>
+            <Text style={[s.muted, { color: colors.accent }]}>{tr('Osoby')} ›</Text>
+          </Pressable>
+        </View>
         <Card>
           {members.map((m) => (
             <View key={m.id} style={[s.row, { paddingVertical: 4 }]}>
-              <Text style={s.text}>{m.name}</Text>
+              <Text style={s.text}>
+                {m.name}
+                {m.isMe ? <Text style={s.muted}> ({tr('ty')})</Text> : null}
+              </Text>
               <Amount value={balances.get(m.id) ?? 0} currency={group.currency} signed />
             </View>
           ))}
@@ -133,19 +146,56 @@ export default function GroupScreen() {
           </>
         )}
 
+        {byCategory.length > 1 && (
+          <>
+            <SectionTitle>{tr('Na co poszło')}</SectionTitle>
+            <Card>
+              {byCategory.map(([key, sum]) => (
+                <View key={key} style={{ paddingVertical: 4 }}>
+                  <View style={s.row}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Ionicons name={categoryIcon(key) as keyof typeof Ionicons.glyphMap} size={18} color={colors.muted} />
+                      <Text style={s.text}>{categoryName(key)}</Text>
+                    </View>
+                    <Amount value={sum} currency={group.currency} style={{ fontWeight: '400' }} />
+                  </View>
+                  <View style={{ height: 4, borderRadius: 2, backgroundColor: colors.surfaceAlt, marginTop: 4 }}>
+                    <View style={{ height: 4, borderRadius: 2, backgroundColor: colors.accent, width: `${Math.max(2, Math.round((sum / spent) * 100))}%` }} />
+                  </View>
+                </View>
+              ))}
+              <View style={[s.row, { paddingTop: 8 }]}>
+                <Text style={s.muted}>{tr('Razem wydatki')}</Text>
+                <Amount value={spent} currency={group.currency} />
+              </View>
+            </Card>
+          </>
+        )}
+
         <SectionTitle>{tr('Wydatki')}</SectionTitle>
         {expenses.length === 0 && <Text style={s.muted}>{tr('Brak wydatków. Dodaj pierwszy przyciskiem na dole.')}</Text>}
-        {expenses.length > 0 && <Text style={[s.muted, { marginBottom: 8 }]}>{tr('Przytrzymaj wydatek, żeby go usunąć.')}</Text>}
+        {expenses.length > 0 && <Text style={[s.muted, { marginBottom: 8 }]}>{tr('Dotknij wydatku, żeby go zmienić, albo przytrzymaj, żeby usunąć.')}</Text>}
         {expenses.map((e) => (
-          <Pressable key={e.id} onLongPress={() => askDelete(e.id, e.kind === 'payment' ? tr('Spłata') : e.title)} delayLongPress={400}>
+          <Pressable
+            key={e.id}
+            onPress={() => e.kind === 'expense' && router.push({ pathname: '/expense-new', params: { groupId: group.id, expenseId: e.id } })}
+            onLongPress={() => askDelete(e.id, e.kind === 'payment' ? tr('Spłata') : e.title)}
+            delayLongPress={400}
+          >
           <Card>
-            <View style={s.row}>
+            <View style={[s.row, { gap: 12 }]}>
+              <Ionicons
+                name={(e.kind === 'payment' ? 'swap-horizontal-outline' : categoryIcon(e.category)) as keyof typeof Ionicons.glyphMap}
+                size={22}
+                color={e.kind === 'payment' ? colors.positive : colors.muted}
+              />
               <View style={{ flex: 1 }}>
                 <Text style={s.text}>{e.kind === 'payment' ? tr('Spłata: {from} → {to}', { from: name(e.paidBy), to: name(e.shares[0]?.memberId ?? '') }) : e.title}</Text>
                 <Text style={s.muted}>
                   {e.date}
                   {e.kind === 'expense' ? ` · ${tr('płacił(a) {name}', { name: name(e.paidBy) })}` : ''}
                 </Text>
+                {e.note ? <Text style={[s.muted, { fontStyle: 'italic' }]}>{e.note}</Text> : null}
               </View>
               <Amount value={e.amount} currency={e.currency} />
             </View>

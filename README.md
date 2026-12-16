@@ -4,7 +4,7 @@
 
 Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alternatywa dla Splitwise: bez reklam, bez limitów wydatków dziennie i z większą liczbą funkcji. [Historia wersji](CHANGELOG.md)
 
-## Stan (wersja 1.0.2)
+## Stan (wersja 1.0.3)
 
 - ✅ Grupy z osobami i walutą (PLN, EUR, USD, GBP, CHF, CZK, NOK, SEK)
 - ✅ Wydatki dzielone po równo między wybrane osoby (grosze z zaokrąglenia rozdzielane uczciwie)
@@ -14,8 +14,8 @@ Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alter
 - ✅ Strona projektu na GitHub Pages (PL/EN, historia wersji z commitami, link do APK, strona zaproszeń `/join/?c=KOD`)
 - ✅ Testy (Jest): kwoty, podział, salda, rozliczenie, migracje i zapytania SQLite
 - ✅ Podział po równo, procentowo i dowolnymi kwotami z udowodnionym minimum przelewów (1.0.1)
-- ⏳ Podział w udziałach (logika gotowa w `src/money/split.ts`, brak UI)
-- ⏳ Edycja wydatków w UI (usuwanie przytrzymaniem już jest), kategorie, notatki, zdjęcia paragonów
+- ✅ Edycja i usuwanie wydatków, podział w udziałach, kategorie podpowiadane z nazwy, data i notatka, „Na co poszło”, zmiana imion i dodawanie osób (1.0.3)
+- ⏳ Zdjęcia paragonów
 - ✅ Schemat chmury w Supabase (grupy, osoby, wydatki, RLS, zaproszenia kodem) i workflow zakładający projekt
 - ✅ Logowanie linkiem z e-maila, wspólne grupy w chmurze z synchronizacją w tle, zaproszenia linkiem lub kodem (1.0.2)
 - ⏳ Wiele walut w grupie z kursami, eksport CSV/PDF, statystyki
