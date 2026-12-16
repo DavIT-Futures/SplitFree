@@ -56,3 +56,39 @@ export function checkExact(total: number, shares: Share[]): { ok: boolean; diffe
   const difference = total - shares.reduce((a, s) => a + s.amount, 0);
   return { ok: difference === 0, difference };
 }
+
+/** Percents are kept as whole hundredths of a percent: 33,33% → 3333, 100% → 10000. */
+export const PERCENT_SCALE = 100;
+export const FULL_PERCENT = 100 * PERCENT_SCALE;
+
+/** "33,33" / "33.3" / "50" → hundredths of a percent; null when malformed or over 100. */
+export function parsePercent(input: string): number | null {
+  const s = input.replace(/[\s%]/g, '').replace(',', '.');
+  if (!/^\d+(\.\d{0,2})?$/.test(s)) return null;
+  const [whole, frac = ''] = s.split('.');
+  const v = Number(whole) * PERCENT_SCALE + Number(frac.padEnd(2, '0'));
+  return v <= FULL_PERCENT ? v : null;
+}
+
+/** Percents must add up to exactly 100%. `difference` is in hundredths of a percent. */
+export function checkPercent(percents: { memberId: string; percent: number }[]): { ok: boolean; difference: number } {
+  const difference = FULL_PERCENT - percents.reduce((a, p) => a + p.percent, 0);
+  return { ok: difference === 0, difference };
+}
+
+/**
+ * By percent (in hundredths, adding up to 10000). Every share is within 1 grosz
+ * of the exact value and the shares add up to the total.
+ */
+export function splitPercent(total: number, percents: { memberId: string; percent: number }[]): Share[] {
+  if (!checkPercent(percents).ok) return [];
+  return splitWeighted(
+    total,
+    percents.map((p) => ({ memberId: p.memberId, weight: p.percent })),
+  );
+}
+
+/** Equal percents for n people, in hundredths, adding up to exactly 100%: 3 → 33,34 / 33,33 / 33,33. */
+export function equalPercents(memberIds: string[]): { memberId: string; percent: number }[] {
+  return splitEqual(FULL_PERCENT, memberIds).map((s) => ({ memberId: s.memberId, percent: s.amount }));
+}
