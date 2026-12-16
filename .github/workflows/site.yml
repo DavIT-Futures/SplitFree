@@ -26,6 +26,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tests for the "Testy i dowody" page
+        continue-on-error: true # a failing test is shown on the page in red
+        run: npx jest --ci --json --outputFile=tests-report.json
 
       - name: Build
         run: node scripts/build_site.mjs site

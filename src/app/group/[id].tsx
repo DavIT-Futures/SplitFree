@@ -7,7 +7,8 @@ import { Amount, Card, s, SectionTitle } from '@/components/ui';
 import { addPayment, groupOverview } from '@/db/database';
 import { useDataVersion } from '@/db/store';
 import { today } from '@/dates';
-import { tr } from '@/i18n';
+import { plural, tr } from '@/i18n';
+import { pairwiseDebts } from '@/money/balance';
 import { colors } from '@/theme';
 
 type Overview = Awaited<ReturnType<typeof groupOverview>>;
@@ -23,6 +24,7 @@ export default function GroupScreen() {
 
   if (!data?.group) return <View style={s.screen} />;
   const { group, members, expenses, balances, transfers } = data;
+  const before = pairwiseDebts(expenses).length;
   const name = (memberId: string) => members.find((m) => m.id === memberId)?.name ?? '?';
 
   return (
@@ -55,6 +57,12 @@ export default function GroupScreen() {
                 </View>
               ))}
             </Card>
+            <Text style={[s.muted, { marginTop: -4 }]}>
+              {tr('Bez upraszczania: {before}. Po uproszczeniu: {after}.', {
+                before: `${before} ${plural(before, 'przelew', 'przelewy', 'przelewów')}`,
+                after: `${transfers.length} ${plural(transfers.length, 'przelew', 'przelewy', 'przelewów')}`,
+              })}
+            </Text>
           </>
         )}
 

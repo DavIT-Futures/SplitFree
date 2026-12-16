@@ -1,6 +1,24 @@
 {
-  "current": "1.0.0",
+  "current": "1.0.1",
   "releases": [
+    {
+      "version": "1.0.1",
+      "date": "2026-12-16",
+      "kind": "update",
+      "title": "Podział procentowy i dowolny, minimum przelewów",
+      "features": [
+        "Wydatek dzielisz po równo, procentowo albo dowolnymi kwotami; aplikacja pilnuje, żeby suma się zgadzała",
+        "Rozliczenie z udowodnioną najmniejszą liczbą przelewów i podpowiedź, ile przelewów było przed uproszczeniem",
+        "Strona „Testy i dowody” z matematyką, przykładami przed i po oraz zrzutami ekranu"
+      ],
+      "title_en": "Percent and exact splits, fewest transfers",
+      "features_en": [
+        "Split an expense equally, by percent or by exact amounts; the app makes sure the total adds up",
+        "Settling up with the proven minimum number of transfers, and how many it would take without simplifying",
+        "A \"Tests and proofs\" page with the maths, before/after examples and screenshots"
+      ],
+      "commits": []
+    },
     {
       "version": "1.0.0",
       "date": "2026-12-16",

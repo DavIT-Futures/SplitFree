@@ -11,6 +11,8 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { copyShots, proofsPage } from './site_proofs.mjs';
+
 const OUT = process.argv[2] ?? 'site';
 const REPO = 'https://github.com/DavIT-Futures/splitfree';
 const SITE = 'https://davit-futures.github.io/splitfree/';
@@ -59,6 +61,16 @@ for (const c of commits) {
 const TAGS = /\s*\[(build|update|release|supabase)\]/g;
 const clean = (subject) => subject.replace(TAGS, '');
 
+/** 123456 → "1 234,56 PLN" (pl) / "1,234.56 PLN" (en); cur '' leaves the currency out. */
+function siteMoney(lang) {
+  return (minor, cur = 'PLN') => {
+    const s = (Math.abs(minor) / 100).toFixed(2);
+    const [w, f] = s.split('.');
+    const whole = w.replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'pl' ? ' ' : ',');
+    return `${minor < 0 ? '−' : ''}${whole}${lang === 'pl' ? ',' : '.'}${f}${cur ? ` ${cur}` : ''}`;
+  };
+}
+
 const LOGO = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="16" fill="#3DDC97"/><path d="M32 13a19 19 0 1 0 0 38z" fill="#0F1B17"/><path d="M36 13.4a19 19 0 0 1 0 37.2z" fill="#0F1B17" opacity=".45"/></svg>`;
 
 /** The whole page in one language ('pl' at /, 'en' at /en/). */
@@ -101,8 +113,8 @@ function page(lang) {
   const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
   const NOW = [
     ['people', T('Grupy na wszystko', 'Groups for everything'), T('Wyjazd, mieszkanie, wspólny prezent. Każda grupa ma swoje osoby i walutę.', 'A trip, a shared flat, a group gift. Every group has its own people and currency.')],
-    ['split', T('Podział co do grosza', 'Split to the cent'), T('Po równo między wybrane osoby. Grosze z zaokrąglenia rozkładają się uczciwie, suma zawsze się zgadza.', 'Equally between the people you pick. Rounding cents are spread fairly and the total always adds up.')],
-    ['arrows', T('Kto komu ile', 'Who pays whom'), T('Najmniej przelewów, żeby wszyscy wyszli na zero. Spłatę zapisujesz jednym dotknięciem.', 'The fewest transfers to get everybody to zero. Record a payment with one tap.')],
+    ['split', T('Podział co do grosza', 'Split to the cent'), T('Po równo, procentowo albo dowolnymi kwotami. Grosze z zaokrąglenia rozkładają się uczciwie, suma zawsze się zgadza.', 'Equally, by percent or by exact amounts. Rounding cents are spread fairly and the total always adds up.')],
+    ['arrows', T('Kto komu ile', 'Who pays whom'), T('Udowodnione minimum przelewów, żeby wszyscy wyszli na zero. Spłatę zapisujesz jednym dotknięciem.', 'The proven minimum of transfers to get everybody to zero. Record a payment with one tap.')],
     ['offline', T('Działa offline', 'Works offline'), T('Dane są w telefonie. Wydatek dopiszesz w górach, na łodzi i w samolocie.', 'Your data lives on the phone. Add an expense in the mountains, on a boat or on a plane.')],
     ['coin', T('Za darmo, bez limitów', 'Free, no limits'), T('Bez reklam, bez limitu wydatków dziennie, bez płatnej wersji „Pro”.', 'No ads, no daily expense limit, no paid "Pro" tier.')],
     ['lang', T('Polski i angielski', 'Polish and English'), T('Język i motyw (jasny, ciemny, jak w telefonie) zmieniasz w Więcej.', 'Change the language and theme (light, dark, like the phone) in More.')],
@@ -110,7 +122,7 @@ function page(lang) {
   const NEXT = [
     ['cloud', T('Wspólne grupy w chmurze', 'Shared groups in the cloud'), T('Logowanie e-mailem i synchronizacja: każdy dopisuje wydatki u siebie.', 'Sign in by e-mail and sync: everyone adds expenses on their own phone.')],
     ['link', T('Zaproszenia linkiem', 'Invite links'), T('Wyślij link albo kod, a znajomi dołączą do grupy.', 'Send a link or a code and friends join the group.')],
-    ['pie', T('Podział kwotowy i procentowy', 'Exact, percent and share splits'), T('Kwoty, procenty albo udziały (np. 2 noce zamiast 1).', 'Amounts, percentages or shares (e.g. 2 nights instead of 1).')],
+    ['pie', T('Podział na udziały', 'Split by shares'), T('Udziały zamiast procentów, np. 2 noce zamiast 1.', 'Shares instead of percentages, e.g. 2 nights instead of 1.')],
     ['receipt', T('Paragony i kategorie', 'Receipts and categories'), T('Zdjęcie paragonu, kategoria i notatka przy wydatku.', 'A receipt photo, a category and a note on each expense.')],
     ['globe', T('Wiele walut', 'Multiple currencies'), T('Wydatki w różnych walutach w jednej grupie, z kursami.', 'Expenses in several currencies in one group, with exchange rates.')],
     ['update', T('Eksport i statystyki', 'Export and statistics'), T('CSV, PDF i wykresy: na co poszły pieniądze.', 'CSV, PDF and charts: where the money went.')],
@@ -309,7 +321,7 @@ ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(
 <nav id="nav"><div class="wrap">
   <a class="brand" href="#">${LOGO}SplitFree</a>
   <div class="right">
-    <div class="links"><a href="#funkcje">${T('Funkcje', 'Features')}</a><a href="#jak">${T('Jak działa', 'How it works')}</a><a href="#wersje">${T('Wersje', 'Versions')}</a><a href="#pobierz">${T('Pobierz', 'Download')}</a><a href="${REPO}">GitHub</a></div>
+    <div class="links"><a href="#funkcje">${T('Funkcje', 'Features')}</a><a href="#jak">${T('Jak działa', 'How it works')}</a><a href="#wersje">${T('Wersje', 'Versions')}</a><a href="dowody/">${T('Testy i dowody', 'Tests and proofs')}</a><a href="#pobierz">${T('Pobierz', 'Download')}</a><a href="${REPO}">GitHub</a></div>
     <div class="lang" aria-label="Language">${lang === 'pl' ? '<span>PL</span>' : `<a href="${other}" onclick="try{localStorage.setItem('lang','pl')}catch(e){}">PL</a>`}${lang === 'en' ? '<span>EN</span>' : `<a href="${other}" onclick="try{localStorage.setItem('lang','en')}catch(e){}">EN</a>`}</div>
   </div>
 </div></nav>
@@ -354,7 +366,14 @@ ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(
   </div>
 </div></section>
 
-<section id="wersje" class="alt"><div class="wrap">
+<section id="dowody" class="alt"><div class="wrap">
+  <div class="label">${T('Testy i dowody', 'Tests and proofs')}</div>
+  <h2>${T('Musi się zgadzać co do grosza', 'It has to add up to the cent')}</h2>
+  <p class="sub">${T('Dowody matematyczne, dziesiątki tysięcy sprawdzonych przypadków, przykłady przed i po uproszczeniu rozliczeń oraz zrzuty ekranu z działającej aplikacji.', 'Mathematical proofs, tens of thousands of checked cases, before/after examples of simplified settling up and screenshots of the running app.')}</p>
+  <a class="btn primary" href="dowody/">${T('Zobacz testy i dowody', 'See tests and proofs')} →</a>
+</div></section>
+
+<section id="wersje"><div class="wrap">
   <div class="label">${T('Wersje', 'Versions')}</div>
   <h2>${T('Historia wersji', 'Version history')}</h2>
   <p class="sub">${T('Każda wersja z listą funkcji i commitami. „Nowy APK” wymaga instalacji, „aktualizacja w tle” przychodzi sama po uruchomieniu aplikacji.', 'Every version with its features and commits. A "new APK" needs installing; a "background update" arrives by itself when the app starts.')}</p>
@@ -464,6 +483,12 @@ const pl = page('pl');
 const en = page('en');
 writeFileSync(join(OUT, 'index.html'), pl);
 writeFileSync(join(OUT, 'en', 'index.html'), en);
+const shots = copyShots(OUT);
+mkdirSync(join(OUT, 'dowody'), { recursive: true });
+mkdirSync(join(OUT, 'en', 'dowody'), { recursive: true });
+const proofCtx = { esc, LOGO, REPO, shots };
+writeFileSync(join(OUT, 'dowody', 'index.html'), proofsPage('pl', { ...proofCtx, money: siteMoney('pl') }));
+writeFileSync(join(OUT, 'en', 'dowody', 'index.html'), proofsPage('en', { ...proofCtx, money: siteMoney('en') }));
 writeFileSync(join(OUT, 'icon.svg'), LOGO);
 writeFileSync(join(OUT, '.nojekyll'), '');
 console.log(`site: ${join(OUT, 'index.html')} + en/ + join/ (${Math.round(pl.length / 1024)} KB, ${commits.length} commits, ${releases.length} releases)`);
