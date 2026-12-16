@@ -11,6 +11,8 @@ import type * as DbModule from '@/db/database';
 
 import { pgRemote, setupDatabase } from './helpers/pgRemote';
 
+jest.mock('expo-sqlite', () => require('./helpers/sqlite'));
+
 const URL = process.env.PGTEST_URL;
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
