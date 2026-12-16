@@ -4,7 +4,7 @@
 
 Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alternatywa dla Splitwise: bez reklam, bez limitów wydatków dziennie i z większą liczbą funkcji. [Historia wersji](CHANGELOG.md)
 
-## Stan (wersja 1.0.0)
+## Stan (wersja 1.0.2)
 
 - ✅ Grupy z osobami i walutą (PLN, EUR, USD, GBP, CHF, CZK, NOK, SEK)
 - ✅ Wydatki dzielone po równo między wybrane osoby (grosze z zaokrąglenia rozdzielane uczciwie)
@@ -13,10 +13,11 @@ Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alter
 - ✅ Polski i angielski, jasny, ciemny lub systemowy motyw
 - ✅ Strona projektu na GitHub Pages (PL/EN, historia wersji z commitami, link do APK, strona zaproszeń `/join/?c=KOD`)
 - ✅ Testy (Jest): kwoty, podział, salda, rozliczenie, migracje i zapytania SQLite
-- ⏳ Podział kwotowy, procentowy i w udziałach (logika gotowa w `src/money/split.ts`, brak UI)
-- ⏳ Edycja i usuwanie wydatków w UI, kategorie, notatki, zdjęcia paragonów
+- ✅ Podział po równo, procentowo i dowolnymi kwotami z udowodnionym minimum przelewów (1.0.1)
+- ⏳ Podział w udziałach (logika gotowa w `src/money/split.ts`, brak UI)
+- ⏳ Edycja wydatków w UI (usuwanie przytrzymaniem już jest), kategorie, notatki, zdjęcia paragonów
 - ✅ Schemat chmury w Supabase (grupy, osoby, wydatki, RLS, zaproszenia kodem) i workflow zakładający projekt
-- ⏳ Logowanie w aplikacji i synchronizacja grup z chmurą, zaproszenia linkiem
+- ✅ Logowanie linkiem z e-maila, wspólne grupy w chmurze z synchronizacją w tle, zaproszenia linkiem lub kodem (1.0.2)
 - ⏳ Wiele walut w grupie z kursami, eksport CSV/PDF, statystyki
 
 ## Architektura
@@ -71,6 +72,8 @@ node scripts/i18n_check.mjs
 - `scripts/supabase/schema.sql`: grupy, osoby, wydatki i udziały z RLS. Grupę widzą tylko konta, które do niej dołączyły kodem zaproszenia (`join_group`). Usuwanie jest miękkie (`deleted_at`), a `updated_at` ustawia serwer, pod synchronizację „wszystko od X”.
 - *Actions → Supabase → Run workflow* albo commit z `[supabase]`: zakłada projekt „SplitFree” (innych projektów na koncie nie rusza), wgrywa schemat, włącza logowanie linkiem z e-maila (`splitfree://auth`) i zapisuje URL oraz klucz publiczny w `src/cloud/config.json`. Co 3 dni ping, żeby darmowy projekt nie zasnął.
 - Potrzebny sekret `SUPABASE_ACCESS_TOKEN` (supabase.com → Account → Access tokens).
+- Synchronizacja (`src/cloud/sync.ts`): zmiany z telefonu (`dirty = 1`) idą do chmury, a z chmury przychodzi wszystko zmienione od ostatniego razu (z minutą zakładki). Testy `__tests__/sync.test.ts` uruchamiają ten sam kod na dwóch „telefonach” przeciw prawdziwemu PostgreSQL ze schematem i RLS (lokalnie: `PGTEST_URL=postgresql://… npx jest`).
+- Uwaga: główny `.gitignore` wchodzi do fingerprintu `runtimeVersion`. Jego zmiana bez nowego APK sprawia, że `[update]` nie trafi do zainstalowanej aplikacji.
 
 ### Aktualizacje bez reinstalacji (EAS Update)
 

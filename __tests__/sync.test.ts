@@ -1,0 +1,165 @@
+/**
+ * Cloud sync between phones, end to end: each "phone" is its own copy of the
+ * app's SQLite and sync code; the cloud is a real PostgreSQL with the app's
+ * schema and row-level security (see helpers/pgRemote.ts).
+ * Skipped when PGTEST_URL is not set (CI sets it).
+ */
+import type { Pool } from 'pg';
+
+import type * as SyncModule from '@/cloud/sync';
+import type * as DbModule from '@/db/database';
+
+import { pgRemote, setupDatabase } from './helpers/pgRemote';
+
+const URL = process.env.PGTEST_URL;
+const A = '00000000-0000-4000-8000-00000000000a';
+const B = '00000000-0000-4000-8000-00000000000b';
+const C = '00000000-0000-4000-8000-00000000000c';
+
+type Phone = { db: typeof DbModule; sync: typeof SyncModule; remote: SyncModule.Remote; run: () => Promise<SyncModule.SyncResult> };
+
+let pool: Pool;
+
+function phone(uid: string | null): Phone {
+  let db!: typeof DbModule;
+  let sync!: typeof SyncModule;
+  jest.isolateModules(() => {
+    jest.doMock('expo-sqlite', () => require('./helpers/sqlite'));
+    db = require('@/db/database');
+    sync = require('@/cloud/sync');
+  });
+  const remote = pgRemote(pool, uid);
+  return { db, sync, remote, run: () => sync.sync(remote) };
+}
+
+const balancesOf = async (p: Phone, groupId: string) => {
+  const o = await p.db.groupOverview(groupId);
+  return Object.fromEntries(o.members.map((m) => [m.name, o.balances.get(m.id) ?? 0]));
+};
+
+const equal = (groupId: string, p: Phone, paidBy: string, amount: number, between: string[], title = 'x') =>
+  p.db.addExpense({
+    groupId,
+    kind: 'expense',
+    title,
+    amount,
+    paidBy,
+    date: '2026-12-16',
+    category: null,
+    note: null,
+    shares: between.map((memberId, i) => ({ memberId, amount: Math.floor(amount / between.length) + (i < amount % between.length ? 1 : 0) })),
+  });
+
+(URL ? describe : describe.skip)('cloud sync (PostgreSQL with row-level security)', () => {
+  beforeAll(async () => {
+    pool = await setupDatabase(URL!, [A, B, C]);
+  });
+  afterAll(async () => {
+    await pool?.end();
+  });
+
+  it('shares a group, a friend joins with the code, both phones end up the same', async () => {
+    const a = phone(A);
+    const b = phone(B);
+    const c = phone(C);
+
+    // Phone A: a local group with an expense, then shared.
+    const gid = await a.db.createGroup({ name: 'Chorwacja', currency: 'PLN', me: 'Ja', others: ['Ania', 'Bartek'] });
+    const [me, ania, bartek] = (await a.db.listMembers(gid)).map((m) => m.id);
+    await equal(gid, a, me, 30000, [me, ania, bartek], 'Paliwo');
+    const code = await a.sync.shareGroup(a.remote, gid);
+    expect(code).toMatch(/^[0-9A-F]{8}$/);
+    expect((await a.db.getGroup(gid))?.cloud).toBe(true);
+
+    // A stranger sees nothing and a wrong code gets nothing.
+    await c.run();
+    expect(await c.db.listGroups()).toEqual([]);
+    expect(await c.sync.joinGroup(c.remote, 'NOPE1234')).toBeNull();
+
+    // Phone B joins with the code (lower case works too) and gets everything.
+    expect(await b.sync.joinGroup(b.remote, code!.toLowerCase())).toBe(gid);
+    expect(await balancesOf(b, gid)).toEqual(await balancesOf(a, gid));
+    expect((await b.db.listExpenses(gid)).map((e) => e.title)).toEqual(['Paliwo']);
+
+    // B says "I am Bartek"; A learns who Bartek is.
+    await b.db.claimMember(bartek, B);
+    await b.run();
+    await a.run();
+    const bartekOnA = (await a.db.listMembers(gid)).find((m) => m.id === bartek)!;
+    expect(bartekOnA.userId).toBe(B);
+    expect(bartekOnA.isMe).toBe(false);
+    expect((await b.db.listMembers(gid)).find((m) => m.isMe)?.name).toBe('Bartek');
+
+    // B adds an expense, A adds a payment, both sync: same balances, same transfers.
+    await equal(gid, b, bartek, 9000, [ania, bartek], 'Lody');
+    await b.run();
+    const { transfers } = await a.db.groupOverview(gid);
+    await a.db.addPayment(gid, transfers[0], '2026-12-16');
+    await a.run();
+    await b.run();
+    await a.run();
+    expect(await balancesOf(b, gid)).toEqual(await balancesOf(a, gid));
+    expect((await b.db.groupOverview(gid)).transfers).toEqual((await a.db.groupOverview(gid)).transfers);
+    expect((await b.db.listExpenses(gid)).length).toBe(3);
+
+    // A deletes an expense; it disappears on B.
+    const lody = (await a.db.listExpenses(gid)).find((e) => e.title === 'Lody')!;
+    await a.db.deleteExpense(lody.id);
+    await a.run();
+    await b.run();
+    expect((await b.db.listExpenses(gid)).map((e) => e.title).sort()).toEqual(['', 'Paliwo']);
+    expect(await balancesOf(b, gid)).toEqual(await balancesOf(a, gid));
+
+    // Still nothing for the stranger.
+    await c.run();
+    expect(await c.db.listGroups()).toEqual([]);
+  });
+
+  it('keeps offline changes until they are sent', async () => {
+    const a = phone(A);
+    const b = phone(B);
+    const gid = await a.db.createGroup({ name: 'Mieszkanie', currency: 'EUR', me: 'Ja', others: ['Bob'] });
+    const [me, bob] = (await a.db.listMembers(gid)).map((m) => m.id);
+    const code = await a.sync.shareGroup(a.remote, gid);
+    await b.sync.joinGroup(b.remote, code!);
+
+    // B is offline: two expenses wait on the phone.
+    await equal(gid, b, bob, 1000, [me, bob], 'Chleb');
+    await equal(gid, b, bob, 2001, [me, bob], 'Prąd');
+    // A syncs meanwhile and sees nothing new.
+    await a.run();
+    expect((await a.db.listExpenses(gid)).length).toBe(0);
+    // B comes online.
+    const r = await b.run();
+    expect(r.pushed).toBe(2);
+    await a.run();
+    expect((await a.db.listExpenses(gid)).map((e) => e.title).sort()).toEqual(['Chleb', 'Prąd']);
+    expect(await balancesOf(a, gid)).toEqual(await balancesOf(b, gid));
+    // A sync with nothing to do sends nothing.
+    expect((await a.run()).pushed).toBe(0);
+  });
+
+  it('does not let a signed-out phone or a stranger write into a group', async () => {
+    const a = phone(A);
+    const gid = await a.db.createGroup({ name: 'Prywatna', currency: 'PLN', me: 'Ja', others: ['X'] });
+    await a.sync.shareGroup(a.remote, gid);
+    const [me] = (await a.db.listMembers(gid)).map((m) => m.id);
+    const stranger = pgRemote(pool, C);
+    await expect(
+      stranger.upsert('expenses', [{ id: '11111111-1111-4111-8111-111111111111', group_id: gid, title: 'hack', amount: 1, currency: 'PLN', paid_by: me, date: '2026-12-16' }]),
+    ).rejects.toThrow(/row-level security/);
+    await expect(pgRemote(pool, null).select('groups')).rejects.toThrow(/permission denied/);
+    expect(await stranger.select('members', { eq: { group_id: gid } })).toEqual([]);
+  });
+});
+
+describe('server timestamps', () => {
+  it('reads both PostgREST and PostgreSQL formats', () => {
+    const { toMillis } = require('@/cloud/sync') as typeof SyncModule;
+    const ms = Date.UTC(2026, 11, 16, 13, 0, 0, 123);
+    expect(toMillis('2026-12-16T13:00:00.123456+00:00')).toBe(ms);
+    expect(toMillis('2026-12-16 13:00:00.123456+00')).toBe(ms);
+    expect(toMillis('2026-12-16 15:00:00.123+02')).toBe(ms);
+    expect(toMillis('garbage')).toBe(0);
+  });
+});

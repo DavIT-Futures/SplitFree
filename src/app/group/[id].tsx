@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, Text, View } from 'react-native';
+
+import { myUserId, supabaseRemote, syncNow } from '@/cloud/cloud';
+import { inviteLink, shareGroup } from '@/cloud/sync';
 
 import { Amount, Card, s, SectionTitle } from '@/components/ui';
-import { addPayment, groupOverview } from '@/db/database';
+import { addPayment, deleteExpense, groupOverview } from '@/db/database';
 import { useDataVersion } from '@/db/store';
 import { today } from '@/dates';
 import { plural, tr } from '@/i18n';
@@ -18,19 +21,83 @@ export default function GroupScreen() {
   const version = useDataVersion();
   const [data, setData] = useState<Overview | null>(null);
 
+  const [sharing, setSharing] = useState(false);
+
   useEffect(() => {
     groupOverview(id).then(setData);
   }, [id, version]);
 
+  // Fresh data from friends when the group is opened.
+  useEffect(() => {
+    syncNow().catch(() => {});
+  }, [id]);
+
   if (!data?.group) return <View style={s.screen} />;
   const { group, members, expenses, balances, transfers } = data;
+
+  const invite = (code: string) =>
+    Share.share({ message: tr('Dołącz do grupy „{name}” w SplitFree: {link} (kod: {code})', { name: group.name, link: inviteLink(code), code }) }).catch(() => {});
+
+  async function share() {
+    if (group.cloud && group.inviteCode) return invite(group.inviteCode);
+    if (!(await myUserId())) {
+      Alert.alert(tr('Wspólna grupa'), tr('Zaloguj się, żeby udostępnić grupę znajomym.'), [
+        { text: tr('Anuluj'), style: 'cancel' },
+        { text: tr('Zaloguj się'), onPress: () => router.push('/account') },
+      ]);
+      return;
+    }
+    Alert.alert(tr('Udostępnić grupę?'), tr('Grupa trafi do chmury. Zobaczą ją tylko osoby, którym wyślesz kod lub link.'), [
+      { text: tr('Anuluj'), style: 'cancel' },
+      {
+        text: tr('Udostępnij'),
+        onPress: async () => {
+          setSharing(true);
+          try {
+            const code = await shareGroup(supabaseRemote, group.id);
+            if (code) invite(code);
+          } catch (e) {
+            Alert.alert(tr('Nie udało się udostępnić'), (e as Error).message);
+          } finally {
+            setSharing(false);
+          }
+        },
+      },
+    ]);
+  }
+
+  const askDelete = (expenseId: string, title: string) =>
+    Alert.alert(tr('Usunąć?'), title, [
+      { text: tr('Anuluj'), style: 'cancel' },
+      { text: tr('Usuń'), style: 'destructive', onPress: () => deleteExpense(expenseId) },
+    ]);
   const before = pairwiseDebts(expenses).length;
   const name = (memberId: string) => members.find((m) => m.id === memberId)?.name ?? '?';
 
   return (
     <View style={s.screen}>
-      <Stack.Screen options={{ title: group.name }} />
+      <Stack.Screen
+        options={{
+          title: group.name,
+          headerRight: () => (
+            <Pressable onPress={share} disabled={sharing} hitSlop={12} accessibilityLabel={group.cloud ? tr('Zaproś znajomych') : tr('Udostępnij grupę')}>
+              <Ionicons name={group.cloud ? 'person-add-outline' : 'cloud-upload-outline'} size={24} color={colors.accent} />
+            </Pressable>
+          ),
+        }}
+      />
       <ScrollView contentContainerStyle={s.content}>
+        {group.cloud && group.inviteCode && (
+          <Pressable onPress={() => invite(group.inviteCode!)}>
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Ionicons name="cloud-done-outline" size={22} color={colors.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={s.text}>{tr('Wspólna grupa · kod {code}', { code: group.inviteCode })}</Text>
+                <Text style={s.muted}>{tr('Dotknij, żeby wysłać zaproszenie')}</Text>
+              </View>
+            </Card>
+          </Pressable>
+        )}
         <SectionTitle>{tr('Saldo')}</SectionTitle>
         <Card>
           {members.map((m) => (
@@ -68,8 +135,10 @@ export default function GroupScreen() {
 
         <SectionTitle>{tr('Wydatki')}</SectionTitle>
         {expenses.length === 0 && <Text style={s.muted}>{tr('Brak wydatków. Dodaj pierwszy przyciskiem na dole.')}</Text>}
+        {expenses.length > 0 && <Text style={[s.muted, { marginBottom: 8 }]}>{tr('Przytrzymaj wydatek, żeby go usunąć.')}</Text>}
         {expenses.map((e) => (
-          <Card key={e.id}>
+          <Pressable key={e.id} onLongPress={() => askDelete(e.id, e.kind === 'payment' ? tr('Spłata') : e.title)} delayLongPress={400}>
+          <Card>
             <View style={s.row}>
               <View style={{ flex: 1 }}>
                 <Text style={s.text}>{e.kind === 'payment' ? tr('Spłata: {from} → {to}', { from: name(e.paidBy), to: name(e.shares[0]?.memberId ?? '') }) : e.title}</Text>
@@ -81,6 +150,7 @@ export default function GroupScreen() {
               <Amount value={e.amount} currency={e.currency} />
             </View>
           </Card>
+          </Pressable>
         ))}
       </ScrollView>
       <Pressable style={s.fab} onPress={() => router.push({ pathname: '/expense-new', params: { groupId: group.id } })} accessibilityRole="button">

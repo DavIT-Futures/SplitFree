@@ -6,6 +6,16 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.0.x` = build APK 1.0.0 + aktualizacje w tle (x). Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.0.2 — Wspólne grupy w chmurze
+
+_2026-12-16 · aktualizacja w tle_
+
+- Logowanie linkiem z e-maila, bez hasła (Więcej → Konto i synchronizacja)
+- Udostępnianie grupy ikoną chmurki i zaproszenia linkiem albo 8-znakowym kodem; po dołączeniu wybierasz, kim jesteś w grupie
+- Synchronizacja w tle: wydatki, spłaty i usunięcia trafiają do wszystkich w grupie, a zmiany zrobione bez internetu czekają w telefonie do powrotu sieci
+- Usuwanie wydatku przytrzymaniem na liście
+- Grupę w chmurze widzą tylko osoby, które do niej dołączyły (sprawdzone testami na prawdziwej bazie z dwoma telefonami i obcą osobą)
+
 ## 1.0.1 — Podział procentowy i dowolny, minimum przelewów
 
 _2026-12-16 · aktualizacja w tle_

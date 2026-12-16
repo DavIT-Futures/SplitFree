@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
+import { Pressable } from 'react-native';
 
 import { tr } from '@/i18n';
 import { colors } from '@/theme';
@@ -20,7 +21,15 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: tr('Grupy'), tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" color={color as string} size={size} /> }}
+        options={{
+          title: tr('Grupy'),
+          tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" color={color as string} size={size} />,
+          headerRight: () => (
+            <Pressable onPress={() => router.push('/join')} hitSlop={12} style={{ marginRight: 16 }} accessibilityLabel={tr('Dołącz do grupy kodem')}>
+              <Ionicons name="enter-outline" size={24} color={colors.accent} />
+            </Pressable>
+          ),
+        }}
       />
       <Tabs.Screen
         name="more"

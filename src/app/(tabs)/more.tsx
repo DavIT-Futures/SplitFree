@@ -1,9 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import * as Updates from 'expo-updates';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+
+import { useSession } from '@/cloud/cloud';
 
 import { Card, Chip, s, SectionTitle } from '@/components/ui';
 import { lang, saveLang, tr, type Lang } from '@/i18n';
-import { saveThemeMode, themeMode, type ThemeMode } from '@/theme';
+import { colors, saveThemeMode, themeMode, type ThemeMode } from '@/theme';
 import { APP_VERSION, RELEASES } from '@/version';
 
 function reload() {
@@ -12,6 +16,7 @@ function reload() {
 
 export default function MoreScreen() {
   const latest = RELEASES[0];
+  const { session } = useSession();
   const themes: { mode: ThemeMode; label: string }[] = [
     { mode: 'system', label: tr('Jak w telefonie') },
     { mode: 'light', label: tr('Jasny') },
@@ -24,6 +29,18 @@ export default function MoreScreen() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <SectionTitle>{tr('Konto')}</SectionTitle>
+      <Pressable onPress={() => router.push('/account')} accessibilityRole="button">
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Ionicons name={session ? 'cloud-done-outline' : 'cloud-outline'} size={24} color={colors.accent} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.text}>{tr('Konto i synchronizacja')}</Text>
+            <Text style={s.muted}>{session ? session.user.email : tr('Zaloguj się, żeby dzielić grupy ze znajomymi')}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+        </Card>
+      </Pressable>
+
       <SectionTitle>{tr('Język')}</SectionTitle>
       <View style={s.chips}>
         {langs.map((l) => (

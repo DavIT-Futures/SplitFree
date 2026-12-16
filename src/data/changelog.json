@@ -1,6 +1,28 @@
 {
-  "current": "1.0.1",
+  "current": "1.0.2",
   "releases": [
+    {
+      "version": "1.0.2",
+      "date": "2026-12-16",
+      "kind": "update",
+      "title": "Wspólne grupy w chmurze",
+      "features": [
+        "Logowanie linkiem z e-maila, bez hasła (Więcej → Konto i synchronizacja)",
+        "Udostępnianie grupy ikoną chmurki i zaproszenia linkiem albo 8-znakowym kodem; po dołączeniu wybierasz, kim jesteś w grupie",
+        "Synchronizacja w tle: wydatki, spłaty i usunięcia trafiają do wszystkich w grupie, a zmiany zrobione bez internetu czekają w telefonie do powrotu sieci",
+        "Usuwanie wydatku przytrzymaniem na liście",
+        "Grupę w chmurze widzą tylko osoby, które do niej dołączyły (sprawdzone testami na prawdziwej bazie z dwoma telefonami i obcą osobą)"
+      ],
+      "title_en": "Shared groups in the cloud",
+      "features_en": [
+        "Sign in with a link from e-mail, no password (More → Account and sync)",
+        "Share a group with the cloud icon and invite by link or an 8-character code; after joining you pick who you are in the group",
+        "Background sync: expenses, payments and deletions reach everyone in the group, and changes made offline wait on the phone until the network is back",
+        "Delete an expense by pressing and holding it in the list",
+        "A cloud group is visible only to people who joined it (checked by tests on a real database with two phones and a stranger)"
+      ],
+      "commits": []
+    },
     {
       "version": "1.0.1",
       "date": "2026-12-16",

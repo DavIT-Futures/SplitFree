@@ -1,5 +1,5 @@
 # Unit tests (Jest: money math, splitting, balances, SQLite migrations and
-# queries on node:sqlite), typecheck, lint and translations.
+# queries on node:sqlite, cloud sync between two phones on PostgreSQL), typecheck, lint and translations.
 # Locally: npx jest && npx tsc --noEmit && npx expo lint && node scripts/i18n_check.mjs
 name: Tests
 
@@ -13,6 +13,16 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Cloud sync tests run against a real PostgreSQL with the app's schema and row-level security.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGTEST_URL: postgresql://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
 
