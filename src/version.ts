@@ -12,7 +12,7 @@ export type Release = {
   commits: string[];
 };
 
-/** App version including over-the-air updates: 0.1.x = native build 0.1.0 + update x. */
+/** App version including over-the-air updates: 1.0.x = native build 1.0.0 + update x. */
 export const APP_VERSION: string = changelog.current;
 export const RELEASES = changelog.releases as Release[];
 
