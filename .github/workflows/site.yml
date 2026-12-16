@@ -1,5 +1,5 @@
 # Builds the project website (scripts/build_site.mjs) and publishes it to the
-# gh-pages branch: https://davit-futures.github.io/splitfree/
+# gh-pages branch: https://davit-futures.github.io/SplitFree/
 name: Website
 
 on:

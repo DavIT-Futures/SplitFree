@@ -2,7 +2,7 @@
 
 Źródło danych: [`src/data/changelog.json`](src/data/changelog.json).
 
-Pełna historia z commitami: https://davit-futures.github.io/splitfree/#wersje
+Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.0.x` = build APK 1.0.0 + aktualizacje w tle (x). Pierwszy testowy APK miał numer 0.1.0.
 
