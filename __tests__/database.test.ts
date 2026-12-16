@@ -16,7 +16,7 @@ describe('database', () => {
     const db = freshDb();
     const conn = await db.getDb();
     const row = await conn.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-    expect(row?.user_version).toBe(1);
+    expect(row?.user_version).toBe(2);
   });
 
   it('creates a group with me first and computes balances and transfers', async () => {

@@ -16,6 +16,9 @@ export type Group = {
   currency: string;
   createdAt: string;
   archived: boolean;
+  /** Shared in the cloud: synced with everyone who joined. */
+  cloud: boolean;
+  inviteCode: string | null;
 };
 
 export type Member = {
@@ -24,6 +27,8 @@ export type Member = {
   name: string;
   /** The phone's owner ("Ja"); one per group. */
   isMe: boolean;
+  /** Cloud account linked to this person, if any. */
+  userId: string | null;
 };
 
 /** An expense, or a payment between two people when kind is 'payment'. */
@@ -97,6 +102,15 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (expense_id, member_id)
   );
   `,
+  // 2: cloud sync. dirty = changed on this phone and not sent yet; cloud = the group is shared.
+  `
+  ALTER TABLE groups ADD COLUMN cloud INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE groups ADD COLUMN invite_code TEXT;
+  ALTER TABLE groups ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE members ADD COLUMN user_id TEXT;
+  ALTER TABLE members ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE expenses ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1;
+  `,
 ];
 
 export function getDb(): Promise<SQLite.SQLiteDatabase> {
@@ -125,8 +139,16 @@ const now = () => new Date().toISOString();
 /* Groups and members                                                       */
 /* ------------------------------------------------------------------------ */
 
-type GroupRow = { id: string; name: string; currency: string; created_at: string; archived: number };
-const toGroup = (r: GroupRow): Group => ({ id: r.id, name: r.name, currency: r.currency, createdAt: r.created_at, archived: !!r.archived });
+type GroupRow = { id: string; name: string; currency: string; created_at: string; archived: number; cloud: number; invite_code: string | null };
+const toGroup = (r: GroupRow): Group => ({
+  id: r.id,
+  name: r.name,
+  currency: r.currency,
+  createdAt: r.created_at,
+  archived: !!r.archived,
+  cloud: !!r.cloud,
+  inviteCode: r.invite_code,
+});
 
 /** Creates a group with the phone's owner and the other people in it. */
 export async function createGroup(input: { name: string; currency: string; me: string; others: string[] }): Promise<string> {
@@ -148,7 +170,7 @@ export async function createGroup(input: { name: string; currency: string; me: s
       );
     }
   });
-  notifyDataChanged();
+  notifyDataChanged(true);
   return id;
 }
 
@@ -160,20 +182,44 @@ export async function getGroup(id: string): Promise<Group | null> {
 
 export async function listMembers(groupId: string): Promise<Member[]> {
   const conn = await getDb();
-  const rows = await conn.getAllAsync<{ id: string; group_id: string; name: string; is_me: number }>(
-    'SELECT id, group_id, name, is_me FROM members WHERE group_id = ? AND deleted_at IS NULL ORDER BY is_me DESC, created_at, name',
+  const rows = await conn.getAllAsync<{ id: string; group_id: string; name: string; is_me: number; user_id: string | null }>(
+    'SELECT id, group_id, name, is_me, user_id FROM members WHERE group_id = ? AND deleted_at IS NULL ORDER BY is_me DESC, created_at, name',
     groupId,
   );
-  return rows.map((r) => ({ id: r.id, groupId: r.group_id, name: r.name, isMe: !!r.is_me }));
+  return rows.map((r) => ({ id: r.id, groupId: r.group_id, name: r.name, isMe: !!r.is_me, userId: r.user_id }));
 }
 
-export async function addMember(groupId: string, name: string): Promise<string> {
+export async function addMember(groupId: string, name: string, userId: string | null = null): Promise<string> {
   const conn = await getDb();
   const id = newId();
   const t = now();
-  await conn.runAsync('INSERT INTO members (id, group_id, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)', id, groupId, name.trim(), t, t);
-  notifyDataChanged();
+  await conn.withTransactionAsync(async () => {
+    if (userId) await conn.runAsync('UPDATE members SET is_me = 0 WHERE group_id = ?', groupId);
+    await conn.runAsync(
+      'INSERT INTO members (id, group_id, name, user_id, is_me, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      id,
+      groupId,
+      name.trim(),
+      userId,
+      userId ? 1 : 0,
+      t,
+      t,
+    );
+  });
+  notifyDataChanged(true);
   return id;
+}
+
+/** "This is me": links a person in the group to my cloud account on this phone. */
+export async function claimMember(memberId: string, userId: string): Promise<void> {
+  const conn = await getDb();
+  const m = await conn.getFirstAsync<{ group_id: string }>('SELECT group_id FROM members WHERE id = ?', memberId);
+  if (!m) throw new Error('Member not found');
+  await conn.withTransactionAsync(async () => {
+    await conn.runAsync('UPDATE members SET is_me = 0 WHERE group_id = ?', m.group_id);
+    await conn.runAsync('UPDATE members SET is_me = 1, user_id = ?, dirty = 1, updated_at = ? WHERE id = ?', userId, now(), memberId);
+  });
+  notifyDataChanged(true);
 }
 
 /** Groups with my balance (in the group's currency), newest first. */
@@ -230,7 +276,7 @@ export async function addExpense(input: ExpenseInput): Promise<string> {
       if (s.amount !== 0) await conn.runAsync('INSERT INTO expense_shares (expense_id, member_id, amount) VALUES (?, ?, ?)', id, s.memberId, s.amount);
     }
   });
-  notifyDataChanged();
+  notifyDataChanged(true);
   return id;
 }
 
@@ -253,8 +299,8 @@ export function addPayment(groupId: string, t: Transfer, date: string): Promise<
 export async function deleteExpense(id: string): Promise<void> {
   const conn = await getDb();
   const t = now();
-  await conn.runAsync('UPDATE expenses SET deleted_at = ?, updated_at = ? WHERE id = ?', t, t, id);
-  notifyDataChanged();
+  await conn.runAsync('UPDATE expenses SET deleted_at = ?, updated_at = ?, dirty = 1 WHERE id = ?', t, t, id);
+  notifyDataChanged(true);
 }
 
 export async function listExpenses(groupId: string): Promise<Expense[]> {
@@ -301,4 +347,25 @@ export async function groupOverview(groupId: string) {
   const [group, members, expenses] = await Promise.all([getGroup(groupId), listMembers(groupId), listExpenses(groupId)]);
   const b = balances(expenses, members.map((m) => m.id));
   return { group, members, expenses, balances: b, transfers: settleUp(b) };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Meta (settings, sync state)                                              */
+/* ------------------------------------------------------------------------ */
+
+export async function getMeta(key: string): Promise<string | null> {
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<{ value: string | null }>('SELECT value FROM meta WHERE key = ?', key);
+  return row?.value ?? null;
+}
+
+/** Shared groups with changes on this phone that have not reached the cloud yet. */
+export async function pendingChanges(): Promise<number> {
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<{ n: number }>(
+    `SELECT (SELECT COUNT(*) FROM groups WHERE cloud = 1 AND dirty = 1)
+          + (SELECT COUNT(*) FROM members m JOIN groups g ON g.id = m.group_id WHERE g.cloud = 1 AND m.dirty = 1)
+          + (SELECT COUNT(*) FROM expenses e JOIN groups g ON g.id = e.group_id WHERE g.cloud = 1 AND e.dirty = 1) AS n`,
+  );
+  return row?.n ?? 0;
 }

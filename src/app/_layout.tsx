@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { startAutoSync } from '@/cloud/cloud';
 import { getDb } from '@/db/database';
 import { tr } from '@/i18n';
 import { colors, scheme } from '@/theme';
@@ -14,7 +15,10 @@ export default function RootLayout() {
   useEffect(() => {
     getDb()
       .catch((e: Error) => console.warn(`Database: ${e.message}`))
-      .finally(() => SplashScreen.hideAsync().catch(() => {}));
+      .finally(() => {
+        SplashScreen.hideAsync().catch(() => {});
+        startAutoSync();
+      });
   }, []);
 
   return (
@@ -32,6 +36,10 @@ export default function RootLayout() {
         <Stack.Screen name="group-new" options={{ title: tr('Nowa grupa'), presentation: 'modal' }} />
         <Stack.Screen name="group/[id]" options={{ title: '' }} />
         <Stack.Screen name="expense-new" options={{ title: tr('Nowy wydatek'), presentation: 'modal' }} />
+        <Stack.Screen name="account" options={{ title: tr('Konto i synchronizacja') }} />
+        <Stack.Screen name="auth" options={{ title: tr('Logowanie') }} />
+        <Stack.Screen name="join" options={{ title: tr('Dołącz do grupy') }} />
+        <Stack.Screen name="claim" options={{ title: tr('Kim jesteś?'), headerBackVisible: false }} />
       </Stack>
     </>
   );
