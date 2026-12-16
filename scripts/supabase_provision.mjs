@@ -1,0 +1,139 @@
+#!/usr/bin/env node
+/**
+ * Sets up the SplitFree cloud on the user's Supabase account, using the
+ * Management API with SUPABASE_ACCESS_TOKEN (a GitHub secret, never printed):
+ *   - finds the project named "SplitFree" (creates it if there is none; other
+ *     projects on the account, e.g. SafetyStop, are never touched),
+ *   - waits until it runs, applies scripts/supabase/schema.sql,
+ *   - turns on e-mail sign-in with a link that opens the app (splitfree://auth),
+ *   - writes the public URL and publishable key to src/cloud/config.json,
+ *   - checks with the public key that anonymous users see nothing.
+ *
+ *   node scripts/supabase_provision.mjs            full setup
+ *   node scripts/supabase_provision.mjs --ping     keep-alive query only
+ */
+import { randomBytes } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
+if (!TOKEN) {
+  console.error('::error::Missing SUPABASE_ACCESS_TOKEN secret (Settings → Secrets and variables → Actions).');
+  process.exit(1);
+}
+const API = 'https://api.supabase.com';
+const CONFIG = 'src/cloud/config.json';
+const NAME = 'SplitFree';
+
+async function api(method, path, body) {
+  const res = await fetch(API + path, {
+    method,
+    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${method} ${path}: HTTP ${res.status} ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : null;
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sql = (ref, query) => api('POST', `/v1/projects/${ref}/database/query`, { query });
+
+async function findProject() {
+  const orgs = await api('GET', '/v1/organizations');
+  if (!orgs.length) throw new Error('The Supabase account has no organization.');
+  console.log(`Organizations: ${orgs.map((o) => o.slug ?? o.id).join(', ')}`);
+  const projects = await api('GET', '/v1/projects');
+  console.log(`Projects on the account: ${projects.map((p) => p.name).join(', ') || 'none'}`);
+  const pick = projects.find((p) => /splitfree/i.test(p.name));
+  if (pick) {
+    console.log(`Project: ${pick.name} (${pick.ref ?? pick.id}), region ${pick.region}, status ${pick.status}`);
+    return pick.ref ?? pick.id;
+  }
+  const org = orgs[0];
+  console.log(`Creating project ${NAME} in ${org.slug ?? org.id}…`);
+  const created = await api('POST', '/v1/projects', {
+    name: NAME,
+    organization_slug: org.slug ?? org.id,
+    db_pass: randomBytes(24).toString('base64url'),
+    region_selection: { type: 'smartGroup', code: 'emea' },
+  }).catch((e) => {
+    // The free plan allows two active projects per organization.
+    throw new Error(`Could not create the project (free plan limit of 2 active projects?): ${e.message}`);
+  });
+  return created.ref ?? created.id;
+}
+
+async function waitHealthy(ref) {
+  for (let i = 0; i < 60; i++) {
+    const p = await api('GET', `/v1/projects/${ref}`);
+    if (p.status === 'ACTIVE_HEALTHY') return;
+    if (p.status === 'INACTIVE' || p.status === 'PAUSED') {
+      console.log('Project paused: restoring…');
+      await api('POST', `/v1/projects/${ref}/restore`).catch((e) => console.log(e.message));
+    }
+    console.log(`Status: ${p.status}, waiting…`);
+    await sleep(10000);
+  }
+  throw new Error('The project did not start within 10 minutes.');
+}
+
+async function publishableKey(ref) {
+  let keys = await api('GET', `/v1/projects/${ref}/api-keys`);
+  let key = keys.find((k) => k.type === 'publishable') ?? null;
+  if (!key) {
+    try {
+      key = await api('POST', `/v1/projects/${ref}/api-keys`, { type: 'publishable', name: 'default' });
+    } catch (e) {
+      console.log(`New publishable key not available (${e.message.slice(0, 80)}), using anon.`);
+    }
+  }
+  if (!key) {
+    keys = await api('GET', `/v1/projects/${ref}/api-keys`);
+    key = keys.find((k) => k.name === 'anon') ?? null;
+  }
+  if (!key?.api_key) throw new Error('No public key found for the project.');
+  return key.api_key;
+}
+
+async function setupAuth(ref) {
+  // Free projects cannot change e-mail templates with the built-in mailer, so
+  // sign-in uses the standard magic link, which opens the app (splitfree://auth).
+  await api('PATCH', `/v1/projects/${ref}/config/auth`, {
+    site_url: 'splitfree://auth',
+    uri_allow_list: 'splitfree://**,exp://**',
+    external_email_enabled: true,
+    disable_signup: false,
+    mailer_otp_exp: 3600,
+  });
+  console.log('E-mail sign-in with a link to the app: on.');
+}
+
+const ping = process.argv.includes('--ping');
+const ref = ping ? JSON.parse(readFileSync(CONFIG, 'utf8')).ref : await findProject();
+if (ping) {
+  await waitHealthy(ref);
+  await sql(ref, 'select count(*) from public.groups');
+  console.log(`Ping OK (${ref})`);
+  process.exit(0);
+}
+await waitHealthy(ref);
+await sql(ref, readFileSync('scripts/supabase/schema.sql', 'utf8'));
+console.log('Database schema: applied.');
+await setupAuth(ref).catch((e) => console.log(`::warning::Sign-in settings: ${e.message}`));
+const previous = JSON.parse(readFileSync(CONFIG, 'utf8'));
+const config = { ...previous, url: `https://${ref}.supabase.co`, ref, publishableKey: await publishableKey(ref) };
+writeFileSync(CONFIG, JSON.stringify(config, null, 2) + '\n');
+console.log(`Wrote ${CONFIG}: ${config.url}`);
+
+// Smoke test with the app's public key: private data hidden, sign-in on.
+const pub = { apikey: config.publishableKey };
+const rest = await fetch(`${config.url}/rest/v1/expenses?select=id`, { headers: pub });
+console.log(`REST /expenses without sign-in (must be blocked): HTTP ${rest.status}`);
+const priv = await sql(
+  ref,
+  "select has_table_privilege('authenticated','public.expenses','INSERT') as auth_insert, has_table_privilege('anon','public.expenses','SELECT') as anon_read, has_table_privilege('anon','public.groups','SELECT') as anon_groups",
+);
+console.log(`Privileges: ${JSON.stringify(priv)}`);
+const okPriv = priv?.[0]?.auth_insert === true && priv?.[0]?.anon_read === false && priv?.[0]?.anon_groups === false;
+const settings = await fetch(`${config.url}/auth/v1/settings`, { headers: pub }).then((r) => r.json());
+console.log(`Sign-in: e-mail ${settings.external?.email ? 'on' : 'OFF'}, sign-up ${settings.disable_signup ? 'OFF' : 'on'}`);
+if (!okPriv || rest.status === 200) process.exit(1);

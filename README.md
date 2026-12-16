@@ -12,7 +12,8 @@ Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alter
 - ✅ Testy (Jest): kwoty, podział, salda, rozliczenie, migracje i zapytania SQLite
 - ⏳ Podział kwotowy, procentowy i w udziałach (logika gotowa w `src/money/split.ts`, brak UI)
 - ⏳ Edycja i usuwanie wydatków w UI, kategorie, notatki, zdjęcia paragonów
-- ⏳ Konto i wspólne grupy w chmurze (Supabase), zaproszenia linkiem
+- ✅ Schemat chmury w Supabase (grupy, osoby, wydatki, RLS, zaproszenia kodem) i workflow zakładający projekt
+- ⏳ Logowanie w aplikacji i synchronizacja grup z chmurą, zaproszenia linkiem
 - ⏳ Wiele walut w grupie z kursami, eksport CSV/PDF, statystyki
 
 ## Architektura
@@ -57,6 +58,12 @@ node scripts/i18n_check.mjs
 2. W repo na GitHubie: *Settings → Secrets and variables → Actions → New repository secret*, nazwa `EXPO_TOKEN`.
 3. *Actions → EAS build → Run workflow* albo commit z `[build]`. Pierwszy build zakłada projekt Expo i zapisuje jego id w `app.json`.
 4. APK trafia do GitHub Releases: https://github.com/DavIT-Futures/splitfree/releases/latest/download/SplitFree.apk
+
+### Chmura (Supabase)
+
+- `scripts/supabase/schema.sql`: grupy, osoby, wydatki i udziały z RLS. Grupę widzą tylko konta, które do niej dołączyły kodem zaproszenia (`join_group`). Usuwanie jest miękkie (`deleted_at`), a `updated_at` ustawia serwer, pod synchronizację „wszystko od X”.
+- *Actions → Supabase → Run workflow* albo commit z `[supabase]`: zakłada projekt „SplitFree” (innych projektów na koncie nie rusza), wgrywa schemat, włącza logowanie linkiem z e-maila (`splitfree://auth`) i zapisuje URL oraz klucz publiczny w `src/cloud/config.json`. Co 3 dni ping, żeby darmowy projekt nie zasnął.
+- Potrzebny sekret `SUPABASE_ACCESS_TOKEN` (supabase.com → Account → Access tokens).
 
 ### Aktualizacje bez reinstalacji (EAS Update)
 
