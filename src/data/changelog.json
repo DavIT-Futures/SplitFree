@@ -1,18 +1,19 @@
 {
-  "current": "0.1.0",
+  "current": "1.0.0",
   "releases": [
     {
-      "version": "0.1.0",
-      "date": "2026-12-15",
+      "version": "1.0.0",
+      "date": "2026-12-16",
       "kind": "build",
-      "build": 1,
+      "build": 2,
       "title": "Pierwsza wersja",
       "features": [
         "Grupy z osobami i walutą",
         "Wydatki dzielone po równo między wybrane osoby",
         "Saldo grupy i podpowiedź, kto komu ile ma oddać, zapisanie spłaty jednym dotknięciem",
         "Działa offline, dane w telefonie (SQLite)",
-        "Polski i angielski, jasny i ciemny motyw"
+        "Polski i angielski, jasny i ciemny motyw",
+        "Strona projektu z historią wersji i linkiem do APK"
       ],
       "title_en": "First version",
       "features_en": [
@@ -20,7 +21,8 @@
         "Expenses split equally between chosen people",
         "Group balance and who should pay whom, record a payment with one tap",
         "Works offline, data on the phone (SQLite)",
-        "Polish and English, light and dark theme"
+        "Polish and English, light and dark theme",
+        "Project website with the version history and the APK link"
       ],
       "commits": []
     }

@@ -1,14 +1,17 @@
 # SplitFree
 
+**Strona projektu:** https://davit-futures.github.io/splitfree/
+
 Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alternatywa dla Splitwise: bez reklam, bez limitów wydatków dziennie i z większą liczbą funkcji. [Historia wersji](CHANGELOG.md)
 
-## Stan (wersja 0.1.0)
+## Stan (wersja 1.0.0)
 
 - ✅ Grupy z osobami i walutą (PLN, EUR, USD, GBP, CHF, CZK, NOK, SEK)
 - ✅ Wydatki dzielone po równo między wybrane osoby (grosze z zaokrąglenia rozdzielane uczciwie)
 - ✅ Saldo grupy i podpowiedź „kto komu ile” (najmniej przelewów), zapisanie spłaty jednym dotknięciem
 - ✅ Działa offline: dane w SQLite w telefonie, identyfikatory UUID i miękkie usuwanie gotowe pod synchronizację
 - ✅ Polski i angielski, jasny, ciemny lub systemowy motyw
+- ✅ Strona projektu na GitHub Pages (PL/EN, historia wersji z commitami, link do APK, strona zaproszeń `/join/?c=KOD`)
 - ✅ Testy (Jest): kwoty, podział, salda, rozliczenie, migracje i zapytania SQLite
 - ⏳ Podział kwotowy, procentowy i w udziałach (logika gotowa w `src/money/split.ts`, brak UI)
 - ⏳ Edycja i usuwanie wydatków w UI, kategorie, notatki, zdjęcia paragonów
@@ -58,6 +61,10 @@ node scripts/i18n_check.mjs
 2. W repo na GitHubie: *Settings → Secrets and variables → Actions → New repository secret*, nazwa `EXPO_TOKEN`.
 3. *Actions → EAS build → Run workflow* albo commit z `[build]`. Pierwszy build zakłada projekt Expo i zapisuje jego id w `app.json`.
 4. APK trafia do GitHub Releases: https://github.com/DavIT-Futures/splitfree/releases/latest/download/SplitFree.apk
+
+### Strona projektu
+
+`node scripts/build_site.mjs site` buduje stronę z `src/data/changelog.json` i historii gita. Workflow „Website” publikuje ją przy każdym pushu na `main` na gałąź `gh-pages`.
 
 ### Chmura (Supabase)
 
