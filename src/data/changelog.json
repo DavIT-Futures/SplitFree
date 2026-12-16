@@ -1,6 +1,28 @@
 {
-  "current": "1.0.2",
+  "current": "1.0.3",
   "releases": [
+    {
+      "version": "1.0.3",
+      "date": "2026-12-16",
+      "kind": "update",
+      "title": "Edycja wydatków, kategorie i udziały",
+      "features": [
+        "Dotknij wydatku, żeby zmienić kwotę, płacącego, podział, datę, kategorię albo notatkę; kosz w rogu usuwa",
+        "Podział w udziałach, np. 2 noce i 1 noc",
+        "Kategorie z ikonami, podpowiadane z nazwy wydatku („Paliwo Orlen” → Paliwo), i podsumowanie „Na co poszło” na ekranie grupy",
+        "Data wydatku (Dziś, Wczoraj albo dowolna) i notatka",
+        "Osoby w grupie: zmiana imienia i dodawanie nowych, także we wspólnych grupach"
+      ],
+      "title_en": "Editing expenses, categories and shares",
+      "features_en": [
+        "Tap an expense to change the amount, payer, split, date, category or note; the bin in the corner deletes it",
+        "Split by shares, e.g. 2 nights and 1 night",
+        "Categories with icons, suggested from the title (\"Fuel Orlen\" → Fuel), and a \"Where the money went\" summary on the group screen",
+        "Expense date (Today, Yesterday or any) and a note",
+        "People in a group: rename and add new ones, also in shared groups"
+      ],
+      "commits": []
+    },
     {
       "version": "1.0.2",
       "date": "2026-12-16",

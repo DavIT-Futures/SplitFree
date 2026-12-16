@@ -6,6 +6,16 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.0.x` = build APK 1.0.0 + aktualizacje w tle (x). Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.0.3 — Edycja wydatków, kategorie i udziały
+
+_2026-12-16 · aktualizacja w tle_
+
+- Dotknij wydatku, żeby zmienić kwotę, płacącego, podział, datę, kategorię albo notatkę; kosz w rogu usuwa
+- Podział w udziałach, np. 2 noce i 1 noc
+- Kategorie z ikonami, podpowiadane z nazwy wydatku („Paliwo Orlen” → Paliwo), i podsumowanie „Na co poszło” na ekranie grupy
+- Data wydatku (Dziś, Wczoraj albo dowolna) i notatka
+- Osoby w grupie: zmiana imienia i dodawanie nowych, także we wspólnych grupach
+
 ## 1.0.2 — Wspólne grupy w chmurze
 
 _2026-12-16 · aktualizacja w tle_

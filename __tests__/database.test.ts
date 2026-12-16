@@ -82,3 +82,28 @@ describe('database', () => {
     expect(o.balances.get(me)).toBe(0);
   });
 });
+
+describe('editing', () => {
+  it('updates an expense, replaces its shares and marks it for sync', async () => {
+    const db = freshDb();
+    const id = await db.createGroup({ name: 'X', currency: 'PLN', me: 'Me', others: ['Bo', 'Cy'] });
+    const [me, bo, cy] = (await db.listMembers(id)).map((m) => m.id);
+    const e = await db.addExpense({ groupId: id, kind: 'expense', title: 'Pizza', amount: 300, paidBy: me, date: '2026-12-15', category: null, note: null, shares: [{ memberId: me, amount: 100 }, { memberId: bo, amount: 100 }, { memberId: cy, amount: 100 }] });
+    await db.updateExpense(e, { title: ' Pizza i cola ', amount: 400, paidBy: bo, date: '2026-12-14', category: 'food', note: 'Na plaży', shares: [{ memberId: me, amount: 200 }, { memberId: cy, amount: 200 }] });
+    const got = await db.getExpense(e);
+    expect(got).toMatchObject({ title: 'Pizza i cola', amount: 400, paidBy: bo, date: '2026-12-14', category: 'food', note: 'Na plaży' });
+    expect(got!.shares.sort((a, b) => a.amount - b.amount)).toEqual([{ memberId: me, amount: 200 }, { memberId: cy, amount: 200 }]);
+    const o = await db.groupOverview(id);
+    expect(Object.fromEntries(o.balances)).toEqual({ [me]: -200, [bo]: 400, [cy]: -200 });
+    await expect(db.updateExpense(e, { title: 'x', amount: 5, paidBy: me, date: '2026-12-14', category: null, note: null, shares: [{ memberId: me, amount: 4 }] })).rejects.toThrow('do not add up');
+  });
+
+  it('renames a person', async () => {
+    const db = freshDb();
+    const id = await db.createGroup({ name: 'X', currency: 'PLN', me: 'Me', others: ['Bo'] });
+    const [, bo] = await db.listMembers(id);
+    await db.renameMember(bo.id, ' Bożena ');
+    await db.renameMember(bo.id, '  ');
+    expect((await db.listMembers(id)).map((m) => m.name)).toEqual(['Me', 'Bożena']);
+  });
+});

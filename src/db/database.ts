@@ -280,6 +280,45 @@ export async function addExpense(input: ExpenseInput): Promise<string> {
   return id;
 }
 
+/** Changes an expense (title, amount, who paid, split, date, category, note); shares are replaced as a whole. */
+export async function updateExpense(id: string, input: Omit<ExpenseInput, 'groupId' | 'kind'>): Promise<void> {
+  const total = input.shares.reduce((a, s) => a + s.amount, 0);
+  if (total !== input.amount) throw new Error(`Shares (${total}) do not add up to the amount (${input.amount})`);
+  const conn = await getDb();
+  await conn.withTransactionAsync(async () => {
+    await conn.runAsync(
+      `UPDATE expenses SET title = ?, amount = ?, paid_by = ?, date = ?, category = ?, note = ?, updated_at = ?, dirty = 1 WHERE id = ?`,
+      input.title.trim(),
+      input.amount,
+      input.paidBy,
+      input.date,
+      input.category,
+      input.note,
+      now(),
+      id,
+    );
+    await conn.runAsync('DELETE FROM expense_shares WHERE expense_id = ?', id);
+    for (const s of input.shares) {
+      if (s.amount !== 0) await conn.runAsync('INSERT INTO expense_shares (expense_id, member_id, amount) VALUES (?, ?, ?)', id, s.memberId, s.amount);
+    }
+  });
+  notifyDataChanged(true);
+}
+
+export async function getExpense(id: string): Promise<Expense | null> {
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<{ group_id: string }>('SELECT group_id FROM expenses WHERE id = ? AND deleted_at IS NULL', id);
+  if (!row) return null;
+  return (await listExpenses(row.group_id)).find((e) => e.id === id) ?? null;
+}
+
+export async function renameMember(id: string, name: string): Promise<void> {
+  if (!name.trim()) return;
+  const conn = await getDb();
+  await conn.runAsync('UPDATE members SET name = ?, updated_at = ?, dirty = 1 WHERE id = ?', name.trim(), now(), id);
+  notifyDataChanged(true);
+}
+
 /** Records "from paid to" so the debt between them goes down. */
 export function addPayment(groupId: string, t: Transfer, date: string): Promise<string> {
   return addExpense({

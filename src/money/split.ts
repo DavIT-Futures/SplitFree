@@ -92,3 +92,16 @@ export function splitPercent(total: number, percents: { memberId: string; percen
 export function equalPercents(memberIds: string[]): { memberId: string; percent: number }[] {
   return splitEqual(FULL_PERCENT, memberIds).map((s) => ({ memberId: s.memberId, percent: s.amount }));
 }
+
+/**
+ * How to show a saved split when editing: "equal" when the shares are exactly
+ * what splitEqual gives for those people (in the group's order), otherwise the
+ * exact amounts. Percents and shares come back as exact amounts, which keeps
+ * every grosz as it was.
+ */
+export function inferSplit(total: number, shares: Share[], memberOrder: string[]): { mode: 'equal'; between: string[] } | { mode: 'exact' } {
+  const between = memberOrder.filter((id) => shares.some((s) => s.memberId === id && s.amount !== 0));
+  const equal = splitEqual(total, between);
+  const same = equal.length === shares.filter((s) => s.amount !== 0).length && equal.every((e) => shares.find((s) => s.memberId === e.memberId)?.amount === e.amount);
+  return same ? { mode: 'equal', between } : { mode: 'exact' };
+}

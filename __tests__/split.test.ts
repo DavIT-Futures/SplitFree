@@ -64,3 +64,16 @@ describe('checkExact', () => {
     expect(checkExact(100, [{ memberId: 'a', amount: 60 }])).toEqual({ ok: false, difference: 40 });
   });
 });
+
+describe('inferSplit (editing a saved expense)', () => {
+  const { inferSplit, splitEqual: eq, splitWeighted: w } = require('@/money/split') as typeof import('@/money/split');
+  it('recognises an equal split between some people', () => {
+    expect(inferSplit(100, eq(100, ['a', 'c']), ['a', 'b', 'c'])).toEqual({ mode: 'equal', between: ['a', 'c'] });
+    expect(inferSplit(100, eq(100, ['a', 'b', 'c']), ['a', 'b', 'c'])).toEqual({ mode: 'equal', between: ['a', 'b', 'c'] });
+  });
+  it('falls back to exact amounts for anything else', () => {
+    expect(inferSplit(300, w(300, [{ memberId: 'a', weight: 2 }, { memberId: 'b', weight: 1 }]), ['a', 'b'])).toEqual({ mode: 'exact' });
+    // Same people but the extra grosz on someone else than splitEqual would put it.
+    expect(inferSplit(100, [{ memberId: 'a', amount: 33 }, { memberId: 'b', amount: 34 }, { memberId: 'c', amount: 33 }], ['a', 'b', 'c'])).toEqual({ mode: 'exact' });
+  });
+});

@@ -141,6 +141,44 @@ const equal = (groupId: string, p: Phone, paidBy: string, amount: number, betwee
     expect((await a.run()).pushed).toBe(0);
   });
 
+  it('passes edits, categories, notes and renamed people to the other phone', async () => {
+    const a = phone(A);
+    const b = phone(B);
+    const gid = await a.db.createGroup({ name: 'Edycje', currency: 'PLN', me: 'Ja', others: ['Ola', 'Piotr'] });
+    const [me, ola, piotr] = (await a.db.listMembers(gid)).map((m) => m.id);
+    const e = await equal(gid, a, me, 3000, [me, ola, piotr], 'Pizza');
+    const code = await a.sync.shareGroup(a.remote, gid);
+    await b.sync.joinGroup(b.remote, code!);
+
+    // A changes the expense: different amount, payer, split (shares), category, date and note.
+    await a.db.updateExpense(e, {
+      title: 'Pizza i cola',
+      amount: 4000,
+      paidBy: ola,
+      date: '2026-12-15',
+      category: 'food',
+      note: 'Na plaży',
+      shares: [
+        { memberId: me, amount: 2000 },
+        { memberId: piotr, amount: 2000 },
+      ],
+    });
+    await a.db.renameMember(piotr, 'Piotrek');
+    await a.run();
+    await b.run();
+    const got = await b.db.getExpense(e);
+    expect(got).toMatchObject({ title: 'Pizza i cola', amount: 4000, paidBy: ola, date: '2026-12-15', category: 'food', note: 'Na plaży' });
+    expect(got!.shares.map((x) => x.memberId).sort()).toEqual([me, piotr].sort());
+    expect((await b.db.listMembers(gid)).map((m) => m.name)).toContain('Piotrek');
+    expect(await balancesOf(b, gid)).toEqual(await balancesOf(a, gid));
+
+    // B adds a person; A gets them.
+    await b.db.addMember(gid, 'Zosia');
+    await b.run();
+    await a.run();
+    expect((await a.db.listMembers(gid)).map((m) => m.name)).toContain('Zosia');
+  });
+
   it('does not let a signed-out phone or a stranger write into a group', async () => {
     const a = phone(A);
     const gid = await a.db.createGroup({ name: 'Prywatna', currency: 'PLN', me: 'Ja', others: ['X'] });
