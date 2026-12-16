@@ -43,9 +43,20 @@
       "policy": "fingerprint"
     },
     "updates": {
+      "url": "https://u.expo.dev/bec8ebe8-9bb4-4bb3-bfc9-4c2490fb162b",
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
     },
-    "backgroundColor": "#0F1B17"
+    "backgroundColor": "#0F1B17",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "bec8ebe8-9bb4-4bb3-bfc9-4c2490fb162b"
+      }
+    }
   }
 }
