@@ -1,6 +1,6 @@
 # SplitFree
 
-**Strona projektu:** https://davit-futures.github.io/splitfree/
+**Strona projektu:** https://davit-futures.github.io/SplitFree/
 
 Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alternatywa dla Splitwise: bez reklam, bez limitów wydatków dziennie i z większą liczbą funkcji. [Historia wersji](CHANGELOG.md)
 
@@ -40,7 +40,7 @@ __tests__/          testy Jest (SQLite z Node: node:sqlite)
 ## Uruchomienie
 
 ```bash
-git clone https://github.com/DavIT-Futures/splitfree.git
+git clone https://github.com/DavIT-Futures/SplitFree.git
 cd splitfree
 npm install
 npx expo start          # Expo Go wystarczy, nie ma modułów natywnych spoza Expo
@@ -60,7 +60,7 @@ node scripts/i18n_check.mjs
 1. Token z [expo.dev](https://expo.dev): *Account settings → Access tokens*.
 2. W repo na GitHubie: *Settings → Secrets and variables → Actions → New repository secret*, nazwa `EXPO_TOKEN`.
 3. *Actions → EAS build → Run workflow* albo commit z `[build]`. Pierwszy build zakłada projekt Expo i zapisuje jego id w `app.json`.
-4. APK trafia do GitHub Releases: https://github.com/DavIT-Futures/splitfree/releases/latest/download/SplitFree.apk
+4. APK trafia do GitHub Releases: https://github.com/DavIT-Futures/SplitFree/releases/latest/download/SplitFree.apk
 
 ### Strona projektu
 

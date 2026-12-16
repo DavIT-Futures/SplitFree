@@ -17,4 +17,4 @@ export const APP_VERSION: string = changelog.current;
 export const RELEASES = changelog.releases as Release[];
 
 /** Newest Android build, published by the "Release APK" workflow. */
-export const APK_URL = 'https://github.com/DavIT-Futures/splitfree/releases/latest/download/SplitFree.apk';
+export const APK_URL = 'https://github.com/DavIT-Futures/SplitFree/releases/latest/download/SplitFree.apk';

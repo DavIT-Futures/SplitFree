@@ -1,6 +1,6 @@
 # Publishes the newest finished Android build from Expo (EAS) as a GitHub
 # release, so the website can link to
-#   https://github.com/DavIT-Futures/splitfree/releases/latest/download/SplitFree.apk
+#   https://github.com/DavIT-Futures/SplitFree/releases/latest/download/SplitFree.apk
 # Runs after "EAS build", by hand (Actions → Release APK → Run workflow),
 # or on a push to main with "[release]" in the commit message.
 name: Release APK
@@ -70,7 +70,7 @@ jobs:
           **Instalacja:** pobierz \`SplitFree.apk\` na telefonie, otwórz plik i zezwól przeglądarce na instalowanie aplikacji z nieznanych źródeł.
           Kolejne funkcje przychodzą same jako aktualizacje w tle, więc nowy APK jest potrzebny tylko przy zmianach natywnych.
 
-          Co nowego: https://github.com/DavIT-Futures/splitfree/blob/main/CHANGELOG.md
+          Co nowego: https://github.com/DavIT-Futures/SplitFree/blob/main/CHANGELOG.md
           NOTES
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" SplitFree.apk --clobber

@@ -14,8 +14,8 @@ import { join } from 'node:path';
 import { copyShots, proofsPage } from './site_proofs.mjs';
 
 const OUT = process.argv[2] ?? 'site';
-const REPO = 'https://github.com/DavIT-Futures/splitfree';
-const SITE = 'https://davit-futures.github.io/splitfree/';
+const REPO = 'https://github.com/DavIT-Futures/SplitFree';
+const SITE = 'https://davit-futures.github.io/SplitFree/';
 const APK = `${REPO}/releases/latest/download/SplitFree.apk`;
 
 const changelog = JSON.parse(readFileSync('src/data/changelog.json', 'utf8'));
