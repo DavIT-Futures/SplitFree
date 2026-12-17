@@ -8,6 +8,15 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x), wcześniej `1.0.x` na buildzie 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.1.1 — Wiele walut
+
+_2026-12-17 · aktualizacja w tle_
+
+- Wydatek w innej walucie niż waluta grupy: wybierz EUR, USD, HUF albo wpisz dowolny kod
+- Kurs z dnia wydatku pobiera się sam (Frankfurter, kursy banków centralnych); bez internetu podpowiada ostatni zapisany, a zawsze możesz wpisać własny, np. z wyciągu
+- Wydatek zostaje w swojej walucie, a salda, „Na co poszło” i rozliczenie liczą się w walucie grupy, co do grosza i tak samo na każdym telefonie
+- Nowy dowód na stronie „Testy i dowody”: przykład z trzema walutami i 20 000 losowych przeliczeń
+
 ## 1.1.0 — Mniejszy APK
 
 _2026-12-17 · nowy APK (build 3)_

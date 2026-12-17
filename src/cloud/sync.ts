@@ -36,6 +36,8 @@ type RExpense = {
   title: string;
   amount: number | string;
   currency: string;
+  /** Missing on a server without the column yet. */
+  rate?: number | string | null;
   paid_by: string;
   date: string;
   category: string | null;
@@ -134,6 +136,7 @@ async function push(remote: Remote): Promise<number> {
     title: string;
     amount: number;
     currency: string;
+    rate: number;
     paid_by: string;
     date: string;
     category: string | null;
@@ -141,7 +144,7 @@ async function push(remote: Remote): Promise<number> {
     deleted_at: string | null;
     updated_at: string;
   }>(
-    `SELECT e.id, e.group_id, e.kind, e.title, e.amount, e.currency, e.paid_by, e.date, e.category, e.note, e.deleted_at, e.updated_at
+    `SELECT e.id, e.group_id, e.kind, e.title, e.amount, e.currency, e.rate, e.paid_by, e.date, e.category, e.note, e.deleted_at, e.updated_at
      FROM expenses e JOIN groups g ON g.id = e.group_id WHERE g.cloud = 1 AND e.dirty = 1`,
   );
   if (expenses.length) {
@@ -154,6 +157,7 @@ async function push(remote: Remote): Promise<number> {
         title: e.title,
         amount: e.amount,
         currency: e.currency,
+        rate: e.rate,
         paid_by: e.paid_by,
         date: e.date,
         category: e.category,
@@ -245,9 +249,9 @@ async function pullGroup(remote: Remote, uid: string, groupId: string): Promise<
   for (const e of expenses) {
     newest = Math.max(newest, toMillis(e.updated_at));
     const r = await conn.runAsync(
-      `INSERT INTO expenses (id, group_id, kind, title, amount, currency, paid_by, date, category, note, created_at, updated_at, deleted_at, dirty)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
-       ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, title = excluded.title, amount = excluded.amount, currency = excluded.currency,
+      `INSERT INTO expenses (id, group_id, kind, title, amount, currency, rate, paid_by, date, category, note, created_at, updated_at, deleted_at, dirty)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+       ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, title = excluded.title, amount = excluded.amount, currency = excluded.currency, rate = excluded.rate,
          paid_by = excluded.paid_by, date = excluded.date, category = excluded.category, note = excluded.note,
          updated_at = excluded.updated_at, deleted_at = excluded.deleted_at
        WHERE expenses.dirty = 0 AND expenses.updated_at IS NOT excluded.updated_at`,
@@ -257,6 +261,7 @@ async function pullGroup(remote: Remote, uid: string, groupId: string): Promise<
       e.title,
       Number(e.amount),
       e.currency,
+      Number(e.rate ?? 1_000_000),
       e.paid_by,
       day(e.date),
       e.category,

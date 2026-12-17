@@ -10,9 +10,10 @@ import { Amount, Card, s, SectionTitle } from '@/components/ui';
 import { addPayment, deleteExpense, groupOverview } from '@/db/database';
 import { useDataVersion } from '@/db/store';
 import { today } from '@/dates';
-import { plural, tr } from '@/i18n';
+import { lang, plural, tr } from '@/i18n';
 import { pairwiseDebts } from '@/money/balance';
 import { categoryIcon, categoryName } from '@/money/categories';
+import { formatAmount } from '@/money/money';
 import { colors } from '@/theme';
 
 type Overview = Awaited<ReturnType<typeof groupOverview>>;
@@ -34,7 +35,9 @@ export default function GroupScreen() {
   }, [id]);
 
   if (!data?.group) return <View style={s.screen} />;
-  const { group, members, expenses, balances, transfers } = data;
+  const { group, members, expenses, converted, balances, transfers } = data;
+  /** The expense in the group's currency (same index as in expenses). */
+  const inGroup = (i: number) => converted[i].amount;
 
   const invite = (code: string) =>
     Share.share({ message: tr('Dołącz do grupy „{name}” w SplitFree: {link} (kod: {code})', { name: group.name, link: inviteLink(code), code }) }).catch(() => {});
@@ -72,10 +75,12 @@ export default function GroupScreen() {
       { text: tr('Anuluj'), style: 'cancel' },
       { text: tr('Usuń'), style: 'destructive', onPress: () => deleteExpense(expenseId) },
     ]);
-  const before = pairwiseDebts(expenses).length;
-  const spent = expenses.filter((e) => e.kind === 'expense').reduce((a, e) => a + e.amount, 0);
+  const before = pairwiseDebts(converted).length;
+  const spent = expenses.reduce((a, e, i) => a + (e.kind === 'expense' ? inGroup(i) : 0), 0);
   const sums = new Map<string, number>();
-  for (const e of expenses) if (e.kind === 'expense') sums.set(e.category ?? 'other', (sums.get(e.category ?? 'other') ?? 0) + e.amount);
+  expenses.forEach((e, i) => {
+    if (e.kind === 'expense') sums.set(e.category ?? 'other', (sums.get(e.category ?? 'other') ?? 0) + inGroup(i));
+  });
   const byCategory = [...sums].sort((a, b) => b[1] - a[1]);
   const name = (memberId: string) => members.find((m) => m.id === memberId)?.name ?? '?';
 
@@ -175,7 +180,7 @@ export default function GroupScreen() {
         <SectionTitle>{tr('Wydatki')}</SectionTitle>
         {expenses.length === 0 && <Text style={s.muted}>{tr('Brak wydatków. Dodaj pierwszy przyciskiem na dole.')}</Text>}
         {expenses.length > 0 && <Text style={[s.muted, { marginBottom: 8 }]}>{tr('Dotknij wydatku, żeby go zmienić, albo przytrzymaj, żeby usunąć.')}</Text>}
-        {expenses.map((e) => (
+        {expenses.map((e, i) => (
           <Pressable
             key={e.id}
             onPress={() => e.kind === 'expense' && router.push({ pathname: '/expense-new', params: { groupId: group.id, expenseId: e.id } })}
@@ -197,7 +202,14 @@ export default function GroupScreen() {
                 </Text>
                 {e.note ? <Text style={[s.muted, { fontStyle: 'italic' }]}>{e.note}</Text> : null}
               </View>
-              <Amount value={e.amount} currency={e.currency} />
+              <View style={{ alignItems: 'flex-end' }}>
+                <Amount value={e.amount} currency={e.currency} />
+                {e.currency !== group.currency && (
+                  <Text style={s.muted}>
+                    ≈ {formatAmount(inGroup(i), group.currency, lang)}
+                  </Text>
+                )}
+              </View>
             </View>
           </Card>
           </Pressable>

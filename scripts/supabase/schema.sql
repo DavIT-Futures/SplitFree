@@ -116,6 +116,9 @@ create table if not exists public.expenses (
   deleted_at timestamptz
 );
 create index if not exists expenses_group on public.expenses (group_id, updated_at);
+-- 1.2: expenses in another currency than the group's. rate = units of the group's
+-- currency for 1 unit of `currency`, times 1 000 000 (1 EUR = 4,2537 PLN → 4253700).
+alter table public.expenses add column if not exists rate bigint not null default 1000000 check (rate > 0);
 
 -- Shares are written together with their expense and replaced as a whole.
 create table if not exists public.expense_shares (

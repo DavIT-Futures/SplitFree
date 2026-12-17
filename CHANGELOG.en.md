@@ -8,6 +8,15 @@ Full history with commits: https://davit-futures.github.io/SplitFree/en/#wersje
 
 Numbering: `1.1.x` = APK build 1.1.0 + background updates (x), before that `1.0.x` on build 1.0.0. The first test APK was 0.1.0.
 
+## 1.1.1 — Multiple currencies
+
+_2026-12-17 · background update_
+
+- An expense in another currency than the group's: pick EUR, USD, HUF or type any code
+- The rate for the day of the expense is fetched for you (Frankfurter, central bank rates); offline the last saved rate is offered, and you can always type your own, e.g. from your bank statement
+- The expense stays in its own currency, while balances, “Where the money went” and settling up are in the group currency, to the cent and the same on every phone
+- A new proof on the “Tests and proofs” page: a three-currency example and 20,000 random conversions
+
 ## 1.1.0 — Smaller APK
 
 _2026-12-17 · new APK (build 3)_

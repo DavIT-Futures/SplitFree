@@ -4,6 +4,7 @@
  * random generator is seeded, so every run checks exactly the same cases.
  */
 import { applyTransfers, balances, OPTIMAL_LIMIT, pairwiseDebts, settleUp, zeroSumGroups, type Balances, type Entry, type Transfer } from '@/money/balance';
+import { convert, convertShares, inGroupCurrency, RATE_SCALE } from '@/money/currency';
 import { checkExact, checkPercent, equalPercents, FULL_PERCENT, parsePercent, splitEqual, splitPercent, type Share } from '@/money/split';
 
 const sum = (xs: { amount: number }[]) => xs.reduce((a, x) => a + x.amount, 0);
@@ -424,6 +425,53 @@ describe('Proof 5: simplified settling up', () => {
       const after = balances([...entries, ...payments], people);
       expect(allZero(after)).toBe(true);
       expect(settleUp(after)).toEqual([]);
+    }
+  });
+});
+
+describe('Proof 6: other currencies', () => {
+  /** A rate like real ones: from 0,0001 (e.g. IDR → PLN) to 50 (e.g. KWD → HUF), 6 decimals. */
+  const randomRate = (r: Rng) => (r.next() < 0.1 ? RATE_SCALE : r.int(100, 50 * RATE_SCALE));
+
+  it('20 000 random foreign expenses: shares add up to the converted total, each < 1 grosz from exact', () => {
+    const r = rng(606);
+    for (let k = 0; k < 20000; k++) {
+      const e = randomExpense(r, ids(r.int(1, 10)), 10_000_000);
+      const rate = randomRate(r);
+      const c = convertShares(e.amount, e.shares, rate);
+      // The total: the exact value rounded to the nearest grosz.
+      expect(Math.abs(c.amount - (e.amount * rate) / RATE_SCALE)).toBeLessThanOrEqual(0.5 + 1e-6);
+      expect(c.amount).toBe(convert(e.amount, rate));
+      expect(sum(c.shares)).toBe(c.amount);
+      c.shares.forEach((x, i) => {
+        expect(x.memberId).toBe(e.shares[i].memberId);
+        expect(Math.abs(x.amount - (e.shares[i].amount * rate) / RATE_SCALE)).toBeLessThan(1);
+      });
+    }
+  });
+
+  it('the same result on every phone, whatever the order of the shares', () => {
+    const r = rng(607);
+    for (let k = 0; k < 3000; k++) {
+      const e = randomExpense(r, ids(r.int(2, 8)));
+      const rate = randomRate(r);
+      const byId = (xs: Share[]) => Object.fromEntries(xs.map((x) => [x.memberId, x.amount]));
+      const reversed = convertShares(e.amount, [...e.shares].reverse(), rate);
+      expect(byId(reversed.shares)).toEqual(byId(convertShares(e.amount, e.shares, rate).shares));
+    }
+  });
+
+  it('2 000 random groups with mixed currencies: balances add up to 0 and settling up brings everyone to 0', () => {
+    const r = rng(608);
+    for (let k = 0; k < 2000; k++) {
+      const people = ids(r.int(2, 9));
+      const rates = [RATE_SCALE, randomRate(r), randomRate(r)];
+      const entries = Array.from({ length: r.int(1, 12) }, () => ({ ...randomExpense(r, people), rate: r.pick(rates) })).map(inGroupCurrency);
+      const b = balances(entries, people);
+      expect([...b.values()].reduce((a, v) => a + v, 0)).toBe(0);
+      const plan = settleUp(b);
+      expect(allZero(applyTransfers(b, plan))).toBe(true);
+      expect(plan.length).toBeLessThanOrEqual(Math.max(0, nonZero(b) - 1));
     }
   });
 });

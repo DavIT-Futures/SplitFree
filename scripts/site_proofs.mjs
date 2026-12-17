@@ -11,6 +11,7 @@ import { join } from 'node:path';
 
 const { balances, settleUp, pairwiseDebts, applyTransfers } = await import('../src/money/balance.ts');
 const { splitEqual, splitPercent } = await import('../src/money/split.ts');
+const { convert, convertShares, formatRate, RATE_SCALE } = await import('../src/money/currency.ts');
 
 const SHOTS_DIR = 'site-assets/proofs';
 
@@ -21,7 +22,11 @@ const SHOTS_DIR = 'site-assets/proofs';
 const pct = (pairs) => pairs.map(([memberId, p]) => ({ memberId, percent: Math.round(p * 100) }));
 const exact = (pairs) => pairs.map(([memberId, zl]) => ({ memberId, amount: Math.round(zl * 100) }));
 
-/** Each expense: [title, payer, amount in grosze, mode, shares]. Same inputs as the screenshots. */
+/**
+ * Each expense: [title, payer, amount in grosze, mode, shares, fx?]. Same inputs
+ * as the screenshots. fx = { currency, rate } for an expense in another
+ * currency than the group's (PLN); amount and shares are then in that currency.
+ */
 function scenarios(T) {
   const four = ['Ty', 'Ania', 'Bartek', 'Kasia'];
   return [
@@ -81,6 +86,18 @@ function scenarios(T) {
       people: ['Ania', 'Bartek', 'Kasia'],
       expenses: [[T('Prezent', 'Gift'), 'Ania', 10001, 'percent', splitPercent(10001, pct([['Ania', 33.33], ['Bartek', 33.33], ['Kasia', 33.34]]))]],
     },
+    {
+      id: 'waluty',
+      name: T('Wiedeń i Budapeszt: trzy waluty w jednej grupie', 'Vienna and Budapest: three currencies in one group'),
+      about: T('Grupa liczy w złotych. Hotel zapłacono w euro, kolację w forintach, bilety w złotych. Każdy wydatek zostaje w swojej walucie, a do sald jest przeliczany po kursie zapisanym przy wydatku. Udziały po przeliczeniu to dokładne wartości zaokrąglone w dół lub w górę (mniej niż 1 grosz różnicy) i zawsze dają razem przeliczoną kwotę.', 'The group counts in złoty. The hotel was paid in euro, dinner in forints, tickets in złoty. Every expense stays in its own currency and is converted for the balances at the rate saved with it. The converted shares are the exact values rounded down or up (less than 1 grosz off) and always add up to the converted amount.'),
+      people: ['Ty', 'Ania', 'Bartek'],
+      expenses: [
+        ['Hotel', 'Ty', 36000, 'equal', splitEqual(36000, ['Ty', 'Ania', 'Bartek']), { currency: 'EUR', rate: 4_253_700 }],
+        [T('Kolacja', 'Dinner'), 'Ania', 4_500_000, 'percent', splitPercent(4_500_000, pct([['Ty', 30], ['Ania', 30], ['Bartek', 40]])), { currency: 'HUF', rate: 10_812 }],
+        [T('Bilety', 'Tickets'), 'Bartek', 21390, 'equal', splitEqual(21390, ['Ty', 'Bartek'])],
+      ],
+      screenshot: '14-waluty-saldo.webp',
+    },
   ];
 }
 
@@ -107,10 +124,18 @@ function fail(msg) {
 }
 
 function compute(sc) {
-  const entries = sc.expenses.map(([title, paidBy, amount, mode, shares]) => {
+  const entries = sc.expenses.map(([title, paidBy, amount, mode, shares, fx]) => {
     const total = shares.reduce((a, s) => a + s.amount, 0);
     if (total !== amount) fail(`${sc.id}/${title}: shares ${total} != ${amount}`);
-    return { title, paidBy, amount, mode, shares };
+    if (!fx) return { title, paidBy, amount, mode, shares };
+    // In the group's currency, as the app counts it.
+    const c = convertShares(amount, shares, fx.rate);
+    if (c.amount !== convert(amount, fx.rate)) fail(`${sc.id}/${title}: converted total`);
+    if (c.shares.reduce((a, s) => a + s.amount, 0) !== c.amount) fail(`${sc.id}/${title}: converted shares do not add up`);
+    c.shares.forEach((x, i) => {
+      if (Math.abs(x.amount - (shares[i].amount * fx.rate) / RATE_SCALE) >= 1) fail(`${sc.id}/${title}: share ${x.memberId} off by 1 grosz or more`);
+    });
+    return { title, paidBy, amount: c.amount, mode, shares: c.shares, fx: { ...fx, amount } };
   });
   const b = balances(entries, sc.people);
   const sumB = [...b.values()].reduce((a, v) => a + v, 0);
@@ -164,6 +189,9 @@ const SHOT_CAPTIONS = {
   '10-po-splatach': ['Po zapisaniu 3 spłat wszyscy mają dokładnie 0,00 zł.', 'After recording the 3 payments everyone is at exactly 0.00 zł.'],
   '11-lancuch-dlugow': ['Łańcuch długów: 3 przelewy zamienia się w 1.', 'A chain of debts: 3 transfers become 1.'],
   '12-lista-grup': ['Lista grup: „Chorwacja” rozliczona, w „Mieszkaniu” należy ci się 30 zł.', 'Groups: “Croatia” settled, in “Flat” you are owed 30 zł.'],
+  '13-waluta-euro': ['Hotel w euro: kurs z dnia wydatku, 360 EUR × 4,2537 = 1 531,33 zł.', 'Hotel in euro: the rate for the day, 360 EUR × 4.2537 = 1,531.33 zł.'],
+  '14-waluty-saldo': ['Trzy waluty, salda w złotych: te same liczby co w przykładzie „Wiedeń i Budapeszt”.', 'Three currencies, balances in złoty: the same numbers as the “Vienna and Budapest” example.'],
+  '15-waluty-lista': ['Każdy wydatek w swojej walucie, obok kwota w walucie grupy.', 'Every expense in its own currency, with the amount in the group currency next to it.'],
 };
 
 export function proofsPage(lang, { esc, money, LOGO, REPO, shots }) {
@@ -189,7 +217,8 @@ export function proofsPage(lang, { esc, money, LOGO, REPO, shots }) {
             return `<td>${s ? money(s.amount, '') : '<span class="dim">—</span>'}</td>`;
           });
           const sum = e.shares.reduce((a, s) => a + s.amount, 0);
-          return `<tr><th>${esc(e.title)}<small>${esc(modeLabel[e.mode])} · ${T('płacił(a)', 'paid by')} ${esc(e.paidBy)}</small></th><td class="num">${money(e.amount, '')}</td>${cells.join('')}<td class="ok">${sum === e.amount ? '✓' : '✗'}</td></tr>`;
+          const fx = e.fx ? `<small>${money(e.fx.amount, e.fx.currency)} × ${formatRate(e.fx.rate, lang)}</small>` : '';
+          return `<tr><th>${esc(e.title)}<small>${esc(modeLabel[e.mode])} · ${T('płacił(a)', 'paid by')} ${esc(e.paidBy)}</small></th><td class="num">${money(e.amount, '')}${fx}</td>${cells.join('')}<td class="ok">${sum === e.amount ? '✓' : '✗'}</td></tr>`;
         })
         .join('');
       const balRow = sc.people.map((p) => {
@@ -283,7 +312,7 @@ export function proofsPage(lang, { esc, money, LOGO, REPO, shots }) {
   .case h3 { margin: 0 0 4px; font: 600 22px var(--display); } .about { color: var(--soft); margin: 0 0 14px; }
   .tablewrap { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font: 13.5px var(--mono); }
   th, td { padding: 7px 10px; border-bottom: 1px dashed var(--line); text-align: right; white-space: nowrap; } thead th { color: var(--muted); font-weight: 600; }
-  tbody th, tfoot th, thead th:first-child { text-align: left; font-family: 'Instrument Sans', sans-serif; font-weight: 600; } th small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+  tbody th, tfoot th, thead th:first-child { text-align: left; font-family: 'Instrument Sans', sans-serif; font-weight: 600; } th small, td small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
   tfoot th, tfoot td { border-top: 2px solid var(--line); border-bottom: 0; font-weight: 800; } .pos { color: var(--mint); } .neg { color: var(--coral); } .ok { color: var(--mint); } .dim { color: var(--muted); }
   .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; } .ba h4 { margin: 0; font: 600 17px var(--display); } .ba h4 span { font: 600 12px var(--mono); color: var(--muted); margin-left: 6px; }
   .ba p { margin: 2px 0 8px; font-size: 14px; }
@@ -311,12 +340,13 @@ export function proofsPage(lang, { esc, money, LOGO, REPO, shots }) {
     <div class="fact"><b>10 000</b><span>${T('losowych podziałów na dowolne kwoty', 'random exact-amount splits')}</span></div>
     <div class="fact"><b>3 500</b><span>${T('losowych grup rozliczonych do zera', 'random groups settled to zero')}</span></div>
     <div class="fact"><b>2 000</b><span>${T('porównań z minimum liczonym siłowo (wszystkie podziały na podgrupy)', 'comparisons with a brute-force minimum (every way of grouping people)')}</span></div>
+    <div class="fact"><b>20 000</b><span>${T('losowych przeliczeń wydatków w innej walucie', 'random conversions of expenses in another currency')}</span></div>
   </div>
 </div></header>
 
 <section class="alt"><div class="wrap">
   <div class="label">${T('Matematyka', 'The maths')}</div>
-  <h2>${T('Pięć twierdzeń', 'Five claims')}</h2>
+  <h2>${T('Sześć twierdzeń', 'Six claims')}</h2>
   <div class="proof"><h3>1. ${T('Grosze, nie ułamki', 'Cents, not fractions')}</h3>
     <p>${T('Każda kwota jest liczbą całkowitą groszy (12,50 zł = 1250). Dodawanie liczb całkowitych jest dokładne, więc nie ma błędów zaokrągleń typu 0,1 + 0,2 ≠ 0,3.', 'Every amount is a whole number of cents (12.50 zł = 1250). Adding whole numbers is exact, so there are no rounding errors like 0.1 + 0.2 ≠ 0.3.')}</p></div>
   <div class="proof"><h3>2. ${T('Po równo', 'Equally')}</h3>
@@ -336,6 +366,10 @@ export function proofsPage(lang, { esc, money, LOGO, REPO, shots }) {
     <p>${T('SplitFree dzieli osoby na największą możliwą liczbę g grup o sumie 0 (programowanie dynamiczne po wszystkich podzbiorach, do 18 osób z niezerowym saldem), a w każdej grupie k osób robi dokładnie k − 1 przelewów (największy dłużnik płaci największemu wierzycielowi). To osiąga dolne ograniczenie, czyli jest minimum.', 'SplitFree splits people into the largest possible number g of zero-sum groups (dynamic programming over all subsets, up to 18 people with a non-zero balance), and in each group of k people makes exactly k − 1 transfers (biggest debtor pays biggest creditor). That reaches the lower bound, so it is the minimum.')}</p>
     <p class="math">${T('przelewy', 'transfers')} = n − g ≤ n − 1 &nbsp;·&nbsp; ${T('suma przelewów', 'money moved')} = Σ ${T('dodatnich sald', 'positive balances')} &nbsp;·&nbsp; ${T('nikt nie płaci i nie dostaje jednocześnie', 'nobody both pays and receives')}</p>
     <p class="qed">✓ ${T('2 000 grup porównanych z minimum liczonym siłowo, 3 000 losowych grup rozliczonych do 0, ten sam plan niezależnie od kolejności danych', '2,000 groups compared with a brute-force minimum, 3,000 random groups settled to 0, the same plan whatever the order of the data')}</p></div>
+  <div class="proof"><h3>6. ${T('Inne waluty', 'Other currencies')}</h3>
+    <p>${T('Wydatek w innej walucie zapamiętuje kwotę, podział w tej walucie i kurs (6 miejsc po przecinku, jako liczba całkowita: 4,2537 = 4 253 700). Do sald przeliczamy go na walutę grupy: kwota K·kurs zaokrąglona do grosza, a każdy udział u·kurs zaokrąglony w dół; brakujące grosze trafiają do największych reszt (remis: niższy identyfikator osoby). Liczymy na liczbach całkowitych (BigInt), więc wynik jest identyczny na każdym telefonie. Spłaty i rozliczenie są w walucie grupy, więc twierdzenia 4 i 5 działają bez zmian.', 'An expense in another currency keeps its amount, its split in that currency and the rate (6 decimals, as a whole number: 4.2537 = 4,253,700). For the balances it is converted to the group’s currency: amount K·rate rounded to the cent, each share s·rate rounded down; the missing cents go to the largest remainders (ties: the lower person id). The maths uses whole numbers (BigInt), so the result is identical on every phone. Payments and settling up are in the group’s currency, so claims 4 and 5 hold unchanged.')}</p>
+    <p class="math">Σ ${T('udziały', 'shares')}′ = round(K·${T('kurs', 'rate')}) &nbsp;·&nbsp; |${T('udział', 'share')}′ − ${T('udział', 'share')}·${T('kurs', 'rate')}| &lt; 1 ${T('grosz', 'cent')} &nbsp;·&nbsp; Σ ${T('salda', 'balances')} = 0</p>
+    <p class="qed">✓ ${T('20 000 losowych wydatków (kursy 0,0001–50, kwoty do 100 000), 3 000 sprawdzeń niezależności od kolejności, 2 000 grup z mieszanymi walutami rozliczonych do 0', '20,000 random expenses (rates 0.0001–50, amounts up to 100,000), 3,000 order-independence checks, 2,000 mixed-currency groups settled to 0')}</p></div>
 </div></section>
 
 <section id="przyklady"><div class="wrap">
@@ -350,7 +384,7 @@ ${
     ? `<section id="zrzuty" class="alt"><div class="wrap">
   <div class="label">${T('Zrzuty ekranu', 'Screenshots')}</div>
   <h2>${T('Ta sama matematyka w aplikacji', 'The same maths in the app')}</h2>
-  <p class="lead">${T('Aplikacja uruchomiona w przeglądarce (Expo web, ten sam kod co na Androidzie) i przeklikana automatem (Playwright). Dane z przykładu „Chorwacja 2027” i „Mieszkanie” powyżej.', 'The app running in a browser (Expo web, the same code as on Android), clicked through by a script (Playwright). The data from the “Croatia 2027” and “Shared flat” examples above.')}</p>
+  <p class="lead">${T('Aplikacja uruchomiona w przeglądarce (Expo web, ten sam kod co na Androidzie) i przeklikana automatem (Playwright). Dane z przykładów „Chorwacja 2027”, „Mieszkanie” i „Wiedeń i Budapeszt” powyżej.', 'The app running in a browser (Expo web, the same code as on Android), clicked through by a script (Playwright). The data from the “Croatia 2027”, “Shared flat” and “Vienna and Budapest” examples above.')}</p>
   <div class="gallery">${gallery}</div>
 </div></section>`
     : ''

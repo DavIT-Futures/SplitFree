@@ -141,6 +141,26 @@ const equal = (groupId: string, p: Phone, paidBy: string, amount: number, betwee
     expect((await a.run()).pushed).toBe(0);
   });
 
+  it('passes an expense in another currency with its rate, both phones get the same balances', async () => {
+    const a = phone(A);
+    const b = phone(B);
+    const gid = await a.db.createGroup({ name: 'Praga', currency: 'PLN', me: 'Ja', others: ['Ola', 'Piotr'] });
+    const [me, ola, piotr] = (await a.db.listMembers(gid)).map((m) => m.id);
+    const code = await a.sync.shareGroup(a.remote, gid);
+    await b.sync.joinGroup(b.remote, code!);
+    await a.db.addExpense({
+      groupId: gid, kind: 'expense', title: 'Piwo', amount: 100000, currency: 'CZK', rate: 172_300,
+      paidBy: me, date: '2026-12-16', category: null, note: null,
+      shares: [{ memberId: me, amount: 33334 }, { memberId: ola, amount: 33333 }, { memberId: piotr, amount: 33333 }],
+    });
+    await a.run();
+    await b.run();
+    const [e] = await b.db.listExpenses(gid);
+    expect(e).toMatchObject({ amount: 100000, currency: 'CZK', rate: 172_300 });
+    expect(await balancesOf(b, gid)).toEqual(await balancesOf(a, gid));
+    expect(await balancesOf(b, gid)).toEqual({ Ja: 11486, Ola: -5743, Piotr: -5743 }); // 1000 CZK × 0,1723 = 172,30 PLN
+  });
+
   it('passes edits, categories, notes and renamed people to the other phone', async () => {
     const a = phone(A);
     const b = phone(B);

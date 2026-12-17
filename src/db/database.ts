@@ -1,6 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
 import { balances, settleUp, type Transfer } from '@/money/balance';
+import { inGroupCurrency, SAME } from '@/money/currency';
 import type { Share } from '@/money/split';
 
 import { newId } from './id';
@@ -37,9 +38,11 @@ export type Expense = {
   groupId: string;
   kind: 'expense' | 'payment';
   title: string;
-  /** Minor units (grosze). */
+  /** Minor units (grosze), in the expense's own currency. */
   amount: number;
   currency: string;
+  /** Group-currency units for 1 unit of `currency`, times RATE_SCALE; SAME when it is the group's currency. */
+  rate: number;
   paidBy: string;
   /** Local date, YYYY-MM-DD. */
   date: string;
@@ -110,6 +113,10 @@ const MIGRATIONS: string[] = [
   ALTER TABLE members ADD COLUMN user_id TEXT;
   ALTER TABLE members ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1;
   ALTER TABLE expenses ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1;
+  `,
+  // 3: expenses in other currencies. rate = group currency per 1 unit of the expense's currency, times 1 000 000.
+  `
+  ALTER TABLE expenses ADD COLUMN rate INTEGER NOT NULL DEFAULT 1000000;
   `,
 ];
 
@@ -235,7 +242,7 @@ export async function listGroups(): Promise<GroupSummary[]> {
   for (const r of rows) {
     const members = await listMembers(r.id);
     const me = members.find((m) => m.isMe);
-    const b = balances(await listExpenses(r.id), members.map((m) => m.id));
+    const b = balances((await listExpenses(r.id)).map(inGroupCurrency), members.map((m) => m.id));
     out.push({ ...toGroup(r), members: r.members, expenses: r.expenses, myBalance: me ? (b.get(me.id) ?? 0) : 0 });
   }
   return out;
@@ -245,7 +252,16 @@ export async function listGroups(): Promise<GroupSummary[]> {
 /* Expenses and payments                                                    */
 /* ------------------------------------------------------------------------ */
 
-export type ExpenseInput = Omit<Expense, 'id' | 'currency'> & { currency?: string };
+export type ExpenseInput = Omit<Expense, 'id' | 'currency' | 'rate'> & { currency?: string; rate?: number };
+
+/** The group's currency always has rate SAME; another currency needs a positive rate. */
+function currencyAndRate(group: Group, input: { currency?: string; rate?: number }): { currency: string; rate: number } {
+  const currency = input.currency ?? group.currency;
+  if (currency === group.currency) return { currency, rate: SAME };
+  if (!/^[A-Z]{3}$/.test(currency)) throw new Error(`Bad currency ${currency}`);
+  if (!input.rate || !Number.isSafeInteger(input.rate) || input.rate <= 0) throw new Error(`An expense in ${currency} needs an exchange rate`);
+  return { currency, rate: input.rate };
+}
 
 export async function addExpense(input: ExpenseInput): Promise<string> {
   const total = input.shares.reduce((a, s) => a + s.amount, 0);
@@ -253,18 +269,20 @@ export async function addExpense(input: ExpenseInput): Promise<string> {
   const conn = await getDb();
   const group = await getGroup(input.groupId);
   if (!group) throw new Error('Group not found');
+  const { currency, rate } = currencyAndRate(group, input);
   const id = newId();
   const t = now();
   await conn.withTransactionAsync(async () => {
     await conn.runAsync(
-      `INSERT INTO expenses (id, group_id, kind, title, amount, currency, paid_by, date, category, note, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO expenses (id, group_id, kind, title, amount, currency, rate, paid_by, date, category, note, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       input.groupId,
       input.kind,
       input.title.trim(),
       input.amount,
-      input.currency ?? group.currency,
+      currency,
+      rate,
       input.paidBy,
       input.date,
       input.category,
@@ -280,16 +298,27 @@ export async function addExpense(input: ExpenseInput): Promise<string> {
   return id;
 }
 
-/** Changes an expense (title, amount, who paid, split, date, category, note); shares are replaced as a whole. */
+/**
+ * Changes an expense (title, amount, currency and rate, who paid, split, date,
+ * category, note); shares are replaced as a whole. Without a currency the
+ * expense keeps its own.
+ */
 export async function updateExpense(id: string, input: Omit<ExpenseInput, 'groupId' | 'kind'>): Promise<void> {
   const total = input.shares.reduce((a, s) => a + s.amount, 0);
   if (total !== input.amount) throw new Error(`Shares (${total}) do not add up to the amount (${input.amount})`);
   const conn = await getDb();
+  const old = await getExpense(id);
+  if (!old) throw new Error('Expense not found');
+  const group = await getGroup(old.groupId);
+  if (!group) throw new Error('Group not found');
+  const { currency, rate } = currencyAndRate(group, { currency: input.currency ?? old.currency, rate: input.rate ?? old.rate });
   await conn.withTransactionAsync(async () => {
     await conn.runAsync(
-      `UPDATE expenses SET title = ?, amount = ?, paid_by = ?, date = ?, category = ?, note = ?, updated_at = ?, dirty = 1 WHERE id = ?`,
+      `UPDATE expenses SET title = ?, amount = ?, currency = ?, rate = ?, paid_by = ?, date = ?, category = ?, note = ?, updated_at = ?, dirty = 1 WHERE id = ?`,
       input.title.trim(),
       input.amount,
+      currency,
+      rate,
       input.paidBy,
       input.date,
       input.category,
@@ -319,7 +348,7 @@ export async function renameMember(id: string, name: string): Promise<void> {
   notifyDataChanged(true);
 }
 
-/** Records "from paid to" so the debt between them goes down. */
+/** Records "from paid to" so the debt between them goes down (in the group's currency). */
 export function addPayment(groupId: string, t: Transfer, date: string): Promise<string> {
   return addExpense({
     groupId,
@@ -351,6 +380,7 @@ export async function listExpenses(groupId: string): Promise<Expense[]> {
     title: string;
     amount: number;
     currency: string;
+    rate: number;
     paid_by: string;
     date: string;
     category: string | null;
@@ -373,6 +403,7 @@ export async function listExpenses(groupId: string): Promise<Expense[]> {
     title: r.title,
     amount: r.amount,
     currency: r.currency,
+    rate: r.rate,
     paidBy: r.paid_by,
     date: r.date,
     category: r.category,
@@ -381,11 +412,16 @@ export async function listExpenses(groupId: string): Promise<Expense[]> {
   }));
 }
 
-/** Everything a group screen needs: members, expenses, balances and suggested transfers. */
+/**
+ * Everything a group screen needs: members, expenses, balances and suggested
+ * transfers. `converted` has every expense in the group's currency, in the same
+ * order as `expenses`; balances and transfers are computed from it.
+ */
 export async function groupOverview(groupId: string) {
   const [group, members, expenses] = await Promise.all([getGroup(groupId), listMembers(groupId), listExpenses(groupId)]);
-  const b = balances(expenses, members.map((m) => m.id));
-  return { group, members, expenses, balances: b, transfers: settleUp(b) };
+  const converted = expenses.map(inGroupCurrency);
+  const b = balances(converted, members.map((m) => m.id));
+  return { group, members, expenses, converted, balances: b, transfers: settleUp(b) };
 }
 
 /* ------------------------------------------------------------------------ */
@@ -396,6 +432,21 @@ export async function getMeta(key: string): Promise<string | null> {
   const conn = await getDb();
   const row = await conn.getFirstAsync<{ value: string | null }>('SELECT value FROM meta WHERE key = ?', key);
   return row?.value ?? null;
+}
+
+export async function setMeta(key: string, value: string): Promise<void> {
+  const conn = await getDb();
+  await conn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', key, value);
+}
+
+/** Currencies used in the group's expenses, most used first (for the expense screen). */
+export async function usedCurrencies(groupId: string): Promise<string[]> {
+  const conn = await getDb();
+  const rows = await conn.getAllAsync<{ currency: string }>(
+    'SELECT currency FROM expenses WHERE group_id = ? AND deleted_at IS NULL GROUP BY currency ORDER BY COUNT(*) DESC, currency',
+    groupId,
+  );
+  return rows.map((r) => r.currency);
 }
 
 /** Shared groups with changes on this phone that have not reached the cloud yet. */

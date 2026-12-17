@@ -119,12 +119,12 @@ function page(lang) {
     ['cloud', T('Wspólne grupy w chmurze', 'Shared groups in the cloud'), T('Logowanie linkiem z e-maila, bez hasła. Każdy dopisuje wydatki u siebie, a salda zgadzają się na wszystkich telefonach, także po powrocie z miejsca bez zasięgu.', 'Sign in with a link from e-mail, no password. Everyone adds expenses on their own phone and the balances match on every phone, also after coming back from a place without signal.')],
     ['link', T('Zaproszenia linkiem lub kodem', 'Invite by link or code'), T('Wyślij link albo 8-znakowy kod, znajomy dołącza i wskazuje, kim jest w grupie. Grupę widzą tylko osoby z zaproszeniem.', 'Send a link or an 8-character code; a friend joins and picks who they are in the group. Only invited people can see the group.')],
     ['pie', T('Edycja, kategorie, udziały', 'Edits, categories, shares'), T('Zmieniasz każdy wydatek, dzielisz też w udziałach (2 noce i 1 noc), a kategoria podpowiada się sama z nazwy. Na ekranie grupy widać, na co poszły pieniądze.', 'Change any expense, split by shares too (2 nights and 1 night), and the category is suggested from the title. The group screen shows where the money went.')],
+    ['globe', T('Wiele walut', 'Multiple currencies'), T('Wydatek w euro, forintach czy dolarach w grupie liczonej w złotych. Kurs z dnia wydatku pobiera się sam (bez internetu: ostatni zapisany), możesz też wpisać kurs z wyciągu. Salda i rozliczenie w walucie grupy, co do grosza.', 'An expense in euro, forints or dollars in a group that counts in złoty. The rate for the day of the expense is fetched for you (offline: the last saved one), or type the rate from your bank statement. Balances and settling up in the group’s currency, to the cent.')],
     ['coin', T('Za darmo, bez limitów', 'Free, no limits'), T('Bez reklam, bez limitu wydatków dziennie, bez płatnej wersji „Pro”.', 'No ads, no daily expense limit, no paid "Pro" tier.')],
     ['lang', T('Polski i angielski', 'Polish and English'), T('Język i motyw (jasny, ciemny, jak w telefonie) zmieniasz w Więcej.', 'Change the language and theme (light, dark, like the phone) in More.')],
   ];
   const NEXT = [
     ['receipt', T('Zdjęcia paragonów', 'Receipt photos'), T('Zdjęcie paragonu przy wydatku, widoczne dla całej grupy.', 'A receipt photo on each expense, visible to the whole group.')],
-    ['globe', T('Wiele walut', 'Multiple currencies'), T('Wydatki w różnych walutach w jednej grupie, z kursami.', 'Expenses in several currencies in one group, with exchange rates.')],
     ['update', T('Eksport i statystyki', 'Export and statistics'), T('CSV, PDF i wykresy: na co poszły pieniądze.', 'CSV, PDF and charts: where the money went.')],
   ];
   const cards = (list, soon) =>

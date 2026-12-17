@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Amount, Button, Chip, Field, s, SectionTitle } from '@/components/ui';
-import { addExpense, deleteExpense, getExpense, getGroup, listMembers, updateExpense, type Group, type Member } from '@/db/database';
+import { addExpense, deleteExpense, getExpense, getGroup, listMembers, updateExpense, usedCurrencies, type Group, type Member } from '@/db/database';
 import { today } from '@/dates';
 import { CATEGORIES, categoryName, guessCategory, type CategoryKey } from '@/money/categories';
-import { formatAmount, formatNumber, parseAmount } from '@/money/money';
+import { convert, formatRate, parseRate } from '@/money/currency';
+import { COMMON_CURRENCIES, formatAmount, formatNumber, parseAmount } from '@/money/money';
+import { findRate, type FoundRate } from '@/rates';
 import { checkExact, checkPercent, equalPercents, inferSplit, parsePercent, splitEqual, splitPercent, splitWeighted, type Share } from '@/money/split';
 import { lang, tr } from '@/i18n';
 import { colors } from '@/theme';
@@ -42,10 +44,26 @@ export default function NewExpenseScreen() {
   const categoryTouched = useRef(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Currency of this expense and its rate to the group's currency.
+  const [currency, setCurrency] = useState<string | null>(null);
+  const [used, setUsed] = useState<string[]>([]);
+  const [otherCode, setOtherCode] = useState('');
+  const [rateText, setRateText] = useState('');
+  /** The user typed their own rate: no automatic lookups until they ask. */
+  const [rateManual, setRateManual] = useState(false);
+  const [rateTick, setRateTick] = useState(0);
+  /** Last lookup: for which currency, date and refresh, and what it found. */
+  const [lookup, setLookup] = useState<{ key: string; found: FoundRate | null } | null>(null);
 
   useEffect(() => {
-    Promise.all([getGroup(groupId), listMembers(groupId), expenseId ? getExpense(expenseId) : null]).then(([g, m, e]) => {
+    Promise.all([getGroup(groupId), listMembers(groupId), expenseId ? getExpense(expenseId) : null, usedCurrencies(groupId)]).then(([g, m, e, u]) => {
       setGroup(g);
+      setUsed(u);
+      setCurrency(e?.currency ?? g?.currency ?? null);
+      if (e && g && e.currency !== g.currency) {
+        setRateText(formatRate(e.rate, lang));
+        setRateManual(true);
+      }
       setMembers(m);
       setPaidBy((m.find((x) => x.isMe) ?? m[0])?.id ?? null);
       setBetween(new Set(m.map((x) => x.id)));
@@ -69,12 +87,45 @@ export default function NewExpenseScreen() {
     });
   }, [groupId, expenseId]);
 
+  const foreign = !!group && !!currency && currency !== group.currency;
+
+  // A new currency or date: look up the rate, unless the user typed their own.
+  useEffect(() => {
+    if (!group || !currency || currency === group.currency || rateManual || !validDate(date)) return;
+    let live = true;
+    const key = `${currency}|${date}|${rateTick}`;
+    findRate(currency, group.currency, date).then((found) => {
+      if (!live) return;
+      setLookup({ key, found });
+      if (found) setRateText(formatRate(found.rate, lang));
+    });
+    return () => {
+      live = false;
+    };
+  }, [group, currency, date, rateManual, rateTick]);
+
+  function pickCurrency(c: string) {
+    if (c === currency) return;
+    setCurrency(c);
+    setRateManual(false);
+    setRateText('');
+  }
+
+  function refreshRate() {
+    setRateManual(false);
+    setRateText('');
+    setRateTick((t) => t + 1);
+  }
+
   function onTitle(v: string) {
     setTitle(v);
     if (!categoryTouched.current) setCategory(guessCategory(v));
   }
 
   const amount = parseAmount(amountText);
+  const rate = foreign ? parseRate(rateText) : 1_000_000;
+  const rateInfo: FoundRate | 'loading' | 'none' | null =
+    !foreign || rateManual || !validDate(date) ? null : lookup?.key !== `${currency}|${date}|${rateTick}` ? 'loading' : (lookup.found ?? 'none');
 
   // Percents and exact amounts: an empty field means 0, a malformed one is an error.
   const percents = members.map((m) => ({ memberId: m.id, percent: (percentInput[m.id] ?? '').trim() ? parsePercent(percentInput[m.id]) : 0 }));
@@ -112,7 +163,8 @@ export default function NewExpenseScreen() {
     if (mode === 'shares' && (weightBad || weightSum <= 0)) return setError(tr('Podaj udziały, np. 2 i 1.'));
     if (!shares.length) return setError(tr('Wybierz, między kogo podzielić.'));
     if (!validDate(date)) return setError(tr('Podaj datę jak 2026-12-31.'));
-    const fields = { title, amount, paidBy, date, category, note: note.trim() || null, shares };
+    if (!currency || !rate) return setError(tr('Podaj kurs, np. 4,2537.'));
+    const fields = { title, amount, currency, rate, paidBy, date, category, note: note.trim() || null, shares };
     if (expenseId) await updateExpense(expenseId, fields);
     else await addExpense({ groupId, kind: 'expense', ...fields });
     router.back();
@@ -133,7 +185,9 @@ export default function NewExpenseScreen() {
     ]);
   }
 
-  if (!group) return <View style={s.screen} />;
+  if (!group || !currency) return <View style={s.screen} />;
+  const cur = currency;
+  const currencyChoices = [...new Set([group.currency, ...used, ...COMMON_CURRENCIES, ...(COMMON_CURRENCIES.includes(cur) || used.includes(cur) ? [] : [cur])])];
   const name = (id: string) => members.find((m) => m.id === id)?.name ?? '?';
   const shareOf = (id: string) => shares.find((x) => x.memberId === id)?.amount;
 
@@ -141,7 +195,7 @@ export default function NewExpenseScreen() {
     <View key={m.id} style={[s.row, { paddingVertical: 4 }]}>
       <Text style={[s.text, { flex: 1 }]}>{m.name}</Text>
       {shareOf(m.id) !== undefined && mode === 'percent' && (
-        <Amount value={shareOf(m.id)!} currency={group.currency} style={{ fontWeight: '400', marginRight: 12, color: colors.muted }} />
+        <Amount value={shareOf(m.id)!} currency={cur} style={{ fontWeight: '400', marginRight: 12, color: colors.muted }} />
       )}
       <TextInput
         value={value}
@@ -171,7 +225,68 @@ export default function NewExpenseScreen() {
         }}
       />
       <Field label={tr('Za co')} value={title} onChangeText={onTitle} placeholder={tr('np. Zakupy, paliwo, nocleg')} autoFocus={!expenseId} testID="title" />
-      <Field label={tr('Kwota ({currency})', { currency: group.currency })} value={amountText} onChangeText={setAmountText} keyboardType="decimal-pad" placeholder="0,00" testID="amount" />
+      <Field label={tr('Kwota ({currency})', { currency: cur })} value={amountText} onChangeText={setAmountText} keyboardType="decimal-pad" placeholder="0,00" testID="amount" />
+
+      <Text style={[s.muted, { marginBottom: 8 }]}>{tr('Waluta')}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, alignItems: 'center', paddingBottom: 8 }}>
+        {currencyChoices.map((c) => (
+          <Chip key={c} label={c} selected={c === cur} onPress={() => pickCurrency(c)} />
+        ))}
+        <TextInput
+          value={otherCode}
+          onChangeText={(v) => {
+            const code = v.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+            setOtherCode(code);
+            if (code.length === 3) pickCurrency(code);
+          }}
+          placeholder={tr('Inna')}
+          placeholderTextColor={colors.muted}
+          autoCapitalize="characters"
+          maxLength={3}
+          testID="currency-other"
+          style={[s.input, { width: 70, paddingVertical: 6, textAlign: 'center' }]}
+        />
+      </ScrollView>
+
+      {foreign && (
+        <View style={{ marginBottom: 8 }}>
+          <View style={[s.row, { justifyContent: 'flex-start', gap: 8 }]}>
+            <Text style={s.text}>{tr('Kurs: 1 {from} =', { from: cur })}</Text>
+            <TextInput
+              value={rateText}
+              onChangeText={(v) => {
+                setRateManual(true);
+                setRateText(v);
+              }}
+              keyboardType="decimal-pad"
+              placeholder="4,2537"
+              placeholderTextColor={colors.muted}
+              testID="rate"
+              style={[s.input, { width: 110, textAlign: 'right', paddingVertical: 6, borderColor: rate ? colors.border : colors.error }]}
+            />
+            <Text style={s.text}>{group.currency}</Text>
+            <Pressable onPress={refreshRate} hitSlop={10} accessibilityLabel={tr('Pobierz kurs')}>
+              <Ionicons name="refresh-outline" size={22} color={colors.accent} />
+            </Pressable>
+          </View>
+          <Text style={[s.muted, { marginTop: 4 }]}>
+            {rateInfo === 'loading'
+              ? tr('Pobieram kurs…')
+              : rateInfo === 'none'
+                ? tr('Brak internetu i zapisanego kursu. Wpisz kurs, np. z wyciągu z banku.')
+                : rateInfo
+                  ? rateInfo.source === 'online'
+                    ? tr('Kurs z dnia {date} (Frankfurter, banki centralne). Możesz go zmienić, np. na kurs z wyciągu.', { date: rateInfo.date })
+                    : tr('Bez internetu: ostatni zapisany kurs z dnia {date}.', { date: rateInfo.date })
+                  : tr('Twój kurs. Strzałka obok pobiera kurs z dnia wydatku.')}
+          </Text>
+          {amount && rate ? (
+            <Text style={[s.text, { marginTop: 4 }]} testID="converted">
+              {tr('= {amount} w walucie grupy', { amount: formatAmount(convert(amount, rate), group.currency, lang) })}
+            </Text>
+          ) : null}
+        </View>
+      )}
 
       <SectionTitle>{tr('Kto płacił')}</SectionTitle>
       <View style={s.chips}>
@@ -199,7 +314,7 @@ export default function NewExpenseScreen() {
           {shares.map((sh) => (
             <View key={sh.memberId} style={[s.row, { paddingVertical: 2 }]}>
               <Text style={s.muted}>{name(sh.memberId)}</Text>
-              <Amount value={sh.amount} currency={group.currency} style={{ fontWeight: '400' }} />
+              <Amount value={sh.amount} currency={cur} style={{ fontWeight: '400' }} />
             </View>
           ))}
         </>
@@ -222,17 +337,17 @@ export default function NewExpenseScreen() {
 
       {mode === 'exact' && (
         <>
-          {members.map((m, i) => inputRow(m, exactInput[m.id] ?? '', (v) => setExactInput({ ...exactInput, [m.id]: v }), group.currency, `exact-${i}`))}
+          {members.map((m, i) => inputRow(m, exactInput[m.id] ?? '', (v) => setExactInput({ ...exactInput, [m.id]: v }), cur, `exact-${i}`))}
           <Text style={[s.muted, { marginTop: 6, color: exactCheck.ok && !exactBad && amount ? colors.positive : colors.error }]}>
             {exactBad
               ? tr('Popraw kwoty, np. 12,50.')
               : !amount
                 ? tr('Najpierw podaj kwotę wydatku.')
                 : exactCheck.ok
-                  ? tr('Razem {total} ✓', { total: formatAmount(amount, group.currency, lang) })
+                  ? tr('Razem {total} ✓', { total: formatAmount(amount, cur, lang) })
                   : exactCheck.difference > 0
-                    ? tr('Zostało do rozdzielenia: {rest}', { rest: formatAmount(exactCheck.difference, group.currency, lang) })
-                    : tr('O {rest} za dużo', { rest: formatAmount(-exactCheck.difference, group.currency, lang) })}
+                    ? tr('Zostało do rozdzielenia: {rest}', { rest: formatAmount(exactCheck.difference, cur, lang) })
+                    : tr('O {rest} za dużo', { rest: formatAmount(-exactCheck.difference, cur, lang) })}
           </Text>
         </>
       )}
@@ -243,7 +358,7 @@ export default function NewExpenseScreen() {
           {members.map((m, i) => (
             <View key={m.id} style={[s.row, { paddingVertical: 4 }]}>
               <Text style={[s.text, { flex: 1 }]}>{m.name}</Text>
-              {shareOf(m.id) !== undefined && <Amount value={shareOf(m.id)!} currency={group.currency} style={{ fontWeight: '400', marginRight: 12, color: colors.muted }} />}
+              {shareOf(m.id) !== undefined && <Amount value={shareOf(m.id)!} currency={cur} style={{ fontWeight: '400', marginRight: 12, color: colors.muted }} />}
               <TextInput
                 value={weightInput[m.id] ?? ''}
                 onChangeText={(v) => setWeightInput({ ...weightInput, [m.id]: v })}
