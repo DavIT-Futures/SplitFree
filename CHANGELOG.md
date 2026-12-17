@@ -8,6 +8,14 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x), wcześniej `1.0.x` na buildzie 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.1.2 — Bieżące kursy walut
+
+_2026-12-17 · aktualizacja w tle_
+
+- Wydatek z dzisiejszą datą dostaje kurs bieżący z rynku (Coinbase, darmowe API bez klucza), aktualny w chwili dodawania, z godziną pobrania
+- Starsze wydatki dalej dostają kurs banków centralnych z dnia wydatku (Frankfurter), a gdy kurs bieżący jest niedostępny, aplikacja bierze ostatni kurs banku centralnego
+- Dalej działa offline (ostatni zapisany kurs) i zawsze możesz wpisać własny
+
 ## 1.1.1 — Wiele walut
 
 _2026-12-17 · aktualizacja w tle_

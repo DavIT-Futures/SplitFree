@@ -189,7 +189,7 @@ const SHOT_CAPTIONS = {
   '10-po-splatach': ['Po zapisaniu 3 spłat wszyscy mają dokładnie 0,00 zł.', 'After recording the 3 payments everyone is at exactly 0.00 zł.'],
   '11-lancuch-dlugow': ['Łańcuch długów: 3 przelewy zamienia się w 1.', 'A chain of debts: 3 transfers become 1.'],
   '12-lista-grup': ['Lista grup: „Chorwacja” rozliczona, w „Mieszkaniu” należy ci się 30 zł.', 'Groups: “Croatia” settled, in “Flat” you are owed 30 zł.'],
-  '13-waluta-euro': ['Hotel w euro: kurs z dnia wydatku, 360 EUR × 4,2537 = 1 531,33 zł.', 'Hotel in euro: the rate for the day, 360 EUR × 4.2537 = 1,531.33 zł.'],
+  '13-waluta-euro': ['Hotel w euro: kurs bieżący, 360 EUR × 4,2537 = 1 531,33 zł.', 'Hotel in euro: the current rate, 360 EUR × 4.2537 = 1,531.33 zł.'],
   '14-waluty-saldo': ['Trzy waluty, salda w złotych: te same liczby co w przykładzie „Wiedeń i Budapeszt”.', 'Three currencies, balances in złoty: the same numbers as the “Vienna and Budapest” example.'],
   '15-waluty-lista': ['Każdy wydatek w swojej walucie, obok kwota w walucie grupy.', 'Every expense in its own currency, with the amount in the group currency next to it.'],
 };

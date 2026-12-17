@@ -8,6 +8,14 @@ Full history with commits: https://davit-futures.github.io/SplitFree/en/#wersje
 
 Numbering: `1.1.x` = APK build 1.1.0 + background updates (x), before that `1.0.x` on build 1.0.0. The first test APK was 0.1.0.
 
+## 1.1.2 — Current exchange rates
+
+_2026-12-17 · background update_
+
+- An expense dated today gets the current market rate (Coinbase, a free API without a key), as of the moment you add it, with the time it was fetched
+- Older expenses still get the central-bank rate of their day (Frankfurter), and when the current rate is not available the app takes the latest central-bank rate
+- Still works offline (the last saved rate) and you can always type your own
+
 ## 1.1.1 — Multiple currencies
 
 _2026-12-17 · background update_

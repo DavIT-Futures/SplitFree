@@ -5,7 +5,7 @@
  *
  *   node scripts/app_screenshots_fx.cjs /tmp/shots
  *
- * The exchange-rate service is answered by the script with the same rates as
+ * The exchange-rate services are answered by the script with the same rates as
  * the example (EUR 4,2537, HUF 0,010812), so the numbers must match the page.
  */
 const { chromium } = require('playwright');
@@ -15,6 +15,16 @@ const RATES = { EUR: 4.2537, HUF: 0.010812 };
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2, locale: 'pl-PL', timezoneId: 'Europe/Warsaw', colorScheme: 'dark' });
+  // Current rates (today's expenses), same numbers as the example.
+  await ctx.route('https://api.coinbase.com/**', (route) => {
+    const from = new URL(route.request().url()).searchParams.get('currency');
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' },
+      body: JSON.stringify({ data: { currency: from, rates: { PLN: String(RATES[from]) } } }),
+    });
+  });
   await ctx.route('https://api.frankfurter.dev/**', (route) => {
     const [, from, to] = new URL(route.request().url()).pathname.match(/rate\/(\w+)\/(\w+)/) ?? [];
     route.fulfill({
@@ -57,11 +67,11 @@ const RATES = { EUR: 4.2537, HUF: 0.010812 };
 
   await addExpense('Hotel', '360', 'Ty', async () => {
     await p.locator('text="EUR" >> visible=true').first().click();
-    await p.getByText('Kurs z dnia').waitFor();
+    await p.getByText('Kurs bieżący').waitFor();
   }, '13-waluta-euro');
   await addExpense('Kolacja', '45000', 'Ania', async () => {
     await p.getByTestId('currency-other').fill('HUF');
-    await p.getByText('Kurs z dnia').waitFor();
+    await p.getByText('Kurs bieżący').waitFor();
     await click('Procentowo');
     await p.getByTestId('percent-0').fill('30');
     await p.getByTestId('percent-1').fill('30');

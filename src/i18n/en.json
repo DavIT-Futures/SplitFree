@@ -53,6 +53,7 @@
   "Konto": "Account",
   "Konto i synchronizacja": "Account and sync",
   "Kto płacił": "Paid by",
+  "Kurs bieżący z {time} (Coinbase, rynek). Możesz go zmienić, np. na kurs z wyciągu.": "Current rate from {time} (Coinbase, market). You can change it, e.g. to the rate on your bank statement.",
   "Kurs z dnia {date} (Frankfurter, banki centralne). Możesz go zmienić, np. na kurs z wyciągu.": "Rate from {date} (Frankfurter, central banks). You can change it, e.g. to the rate on your bank statement.",
   "Kurs: 1 {from} =": "Rate: 1 {from} =",
   "Kwota ({currency})": "Amount ({currency})",

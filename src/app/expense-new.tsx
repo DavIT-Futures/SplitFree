@@ -23,6 +23,9 @@ const editText = (minor: number) => ((s) => (lang === 'pl' ? s.replace('.', ',')
 /** "2", "1,5" → 2, 1.5; empty → 0; null when malformed. */
 const parseWeight = (v: string) => (v.trim() === '' ? 0 : /^\d{1,3}([.,]\d{1,2})?$/.test(v.trim()) ? Number(v.trim().replace(',', '.')) : null);
 
+/** ISO time → local "14:05". */
+const clock = (iso?: string) => (iso ? new Date(iso).toTimeString().slice(0, 5) : '');
+
 /** 3333 → "33,33" (hundredths of a percent, shown like money). */
 const percentText = (p: number) => formatNumber(p, lang).replace(/[,.]00$/, '');
 
@@ -275,8 +278,10 @@ export default function NewExpenseScreen() {
               : rateInfo === 'none'
                 ? tr('Brak internetu i zapisanego kursu. Wpisz kurs, np. z wyciągu z banku.')
                 : rateInfo
-                  ? rateInfo.source === 'online'
-                    ? tr('Kurs z dnia {date} (Frankfurter, banki centralne). Możesz go zmienić, np. na kurs z wyciągu.', { date: rateInfo.date })
+                  ? rateInfo.source === 'live'
+                    ? tr('Kurs bieżący z {time} (Coinbase, rynek). Możesz go zmienić, np. na kurs z wyciągu.', { time: clock(rateInfo.time) })
+                    : rateInfo.source === 'online'
+                      ? tr('Kurs z dnia {date} (Frankfurter, banki centralne). Możesz go zmienić, np. na kurs z wyciągu.', { date: rateInfo.date })
                     : tr('Bez internetu: ostatni zapisany kurs z dnia {date}.', { date: rateInfo.date })
                   : tr('Twój kurs. Strzałka obok pobiera kurs z dnia wydatku.')}
           </Text>

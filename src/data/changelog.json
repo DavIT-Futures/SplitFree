@@ -1,6 +1,24 @@
 {
-  "current": "1.1.1",
+  "current": "1.1.2",
   "releases": [
+    {
+      "version": "1.1.2",
+      "date": "2026-12-17",
+      "kind": "update",
+      "title": "Bieżące kursy walut",
+      "features": [
+        "Wydatek z dzisiejszą datą dostaje kurs bieżący z rynku (Coinbase, darmowe API bez klucza), aktualny w chwili dodawania, z godziną pobrania",
+        "Starsze wydatki dalej dostają kurs banków centralnych z dnia wydatku (Frankfurter), a gdy kurs bieżący jest niedostępny, aplikacja bierze ostatni kurs banku centralnego",
+        "Dalej działa offline (ostatni zapisany kurs) i zawsze możesz wpisać własny"
+      ],
+      "title_en": "Current exchange rates",
+      "features_en": [
+        "An expense dated today gets the current market rate (Coinbase, a free API without a key), as of the moment you add it, with the time it was fetched",
+        "Older expenses still get the central-bank rate of their day (Frankfurter), and when the current rate is not available the app takes the latest central-bank rate",
+        "Still works offline (the last saved rate) and you can always type your own"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.1",
       "date": "2026-12-17",
