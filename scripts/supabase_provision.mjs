@@ -6,6 +6,7 @@
  *     projects on the account, e.g. SafetyStop, are never touched),
  *   - waits until it runs, applies scripts/supabase/schema.sql,
  *   - turns on e-mail sign-in with a link that opens the app (splitfree://auth),
+ *   - sets SplitFree e-mail subjects/texts (PL + EN) and, with SMTP_* secrets, own SMTP,
  *   - writes the public URL and publishable key to src/cloud/config.json,
  *   - checks with the public key that anonymous users see nothing.
  *
@@ -95,8 +96,7 @@ async function publishableKey(ref) {
 }
 
 async function setupAuth(ref) {
-  // Free projects cannot change e-mail templates with the built-in mailer, so
-  // sign-in uses the standard magic link, which opens the app (splitfree://auth).
+  // Sign-in uses the standard magic link, which opens the app (splitfree://auth).
   await api('PATCH', `/v1/projects/${ref}/config/auth`, {
     site_url: 'splitfree://auth',
     uri_allow_list: 'splitfree://**,exp://**',
@@ -105,6 +105,39 @@ async function setupAuth(ref) {
     mailer_otp_exp: 3600,
   });
   console.log('E-mail sign-in with a link to the app: on.');
+}
+
+// Own SMTP server (optional secrets SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS,
+// SMTP_FROM): sender "SplitFree" instead of "Supabase Auth".
+async function setupSmtp(ref) {
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+    console.log('No SMTP_* secrets: e-mails go through the built-in Supabase mailer.');
+    return;
+  }
+  await api('PATCH', `/v1/projects/${ref}/config/auth`, {
+    smtp_host: SMTP_HOST,
+    smtp_port: String(SMTP_PORT || 465),
+    smtp_user: SMTP_USER,
+    smtp_pass: SMTP_PASS,
+    smtp_admin_email: SMTP_FROM || SMTP_USER,
+    smtp_sender_name: 'SplitFree',
+    rate_limit_email_sent: 30,
+  });
+  console.log(`Own SMTP (${SMTP_HOST}) with sender name SplitFree: on.`);
+}
+
+// Bilingual SplitFree e-mails (scripts/supabase/email/*.html). Free projects created
+// after June 2026 may only change them with their own SMTP server (setupSmtp).
+async function setupEmails(ref) {
+  const read = (name) => readFileSync(`scripts/supabase/email/${name}.html`, 'utf8');
+  await api('PATCH', `/v1/projects/${ref}/config/auth`, {
+    mailer_subjects_magic_link: 'SplitFree: link do logowania / sign-in link',
+    mailer_templates_magic_link_content: read('magic_link'),
+    mailer_subjects_confirmation: 'SplitFree: potwierdź e-mail / confirm your e-mail',
+    mailer_templates_confirmation_content: read('confirmation'),
+  });
+  console.log('SplitFree e-mail subjects and texts (PL + EN): on.');
 }
 
 const ping = process.argv.includes('--ping');
@@ -119,6 +152,8 @@ await waitHealthy(ref);
 await sql(ref, readFileSync('scripts/supabase/schema.sql', 'utf8'));
 console.log('Database schema: applied.');
 await setupAuth(ref).catch((e) => console.log(`::warning::Sign-in settings: ${e.message}`));
+await setupSmtp(ref).catch((e) => console.log(`::warning::SMTP: ${e.message}`));
+await setupEmails(ref).catch((e) => console.log(`::warning::E-mail texts (need own SMTP on free projects?): ${e.message}`));
 const previous = JSON.parse(readFileSync(CONFIG, 'utf8'));
 const config = { ...previous, url: `https://${ref}.supabase.co`, ref, publishableKey: await publishableKey(ref) };
 writeFileSync(CONFIG, JSON.stringify(config, null, 2) + '\n');

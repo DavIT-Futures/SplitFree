@@ -1,0 +1,15 @@
+<!-- SplitFree first sign-in e-mail (Supabase "Confirm signup" template, sent to new addresses). Applied by scripts/supabase_provision.mjs. -->
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#1f2937">
+  <h2 style="color:#12985F;margin-bottom:4px">SplitFree</h2>
+  <p style="margin-top:0;color:#6b7280">Darmowy podział wydatków · Free expense splitting</p>
+
+  <p><b>PL:</b> Witaj w <b>SplitFree</b>! Potwierdź adres {{ .Email }}, aby zalogować się w aplikacji i synchronizować grupy. Otwórz ten e-mail na telefonie z zainstalowaną aplikacją i stuknij przycisk:</p>
+  <p><b>EN:</b> Welcome to <b>SplitFree</b>! Confirm {{ .Email }} to sign in to the app and sync your groups. Open this e-mail on the phone with the app installed and tap the button:</p>
+
+  <p style="text-align:center;margin:28px 0">
+    <a href="{{ .ConfirmationURL }}" style="background:#12985F;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold">Potwierdź i zaloguj · Confirm and sign in</a>
+  </p>
+
+  <p style="font-size:13px;color:#6b7280">PL: Link działa przez godzinę i tylko raz. Jeśli to nie Ty, zignoruj tę wiadomość.<br>
+  EN: The link works once, for one hour. If this wasn't you, ignore this e-mail.</p>
+</div>
