@@ -44,3 +44,6 @@ jobs:
 
       - name: Translations
         run: node scripts/i18n_check.mjs
+
+      - name: Changelog in Polish and English up to date
+        run: node scripts/changelog_md.mjs --check

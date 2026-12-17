@@ -71,6 +71,15 @@ jobs:
           Kolejne funkcje przychodzą same jako aktualizacje w tle, więc nowy APK jest potrzebny tylko przy zmianach natywnych.
 
           Co nowego: https://github.com/DavIT-Futures/SplitFree/blob/main/CHANGELOG.md
+
+          ---
+
+          SplitFree ${VERSION} (build ${BUILD}), Android APK (arm64), built ${BUILT}.
+
+          **Install:** download \`SplitFree.apk\` on your phone, open the file and allow your browser to install apps from unknown sources.
+          New features arrive on their own as background updates, so a new APK is only needed for native changes.
+
+          What's new: https://github.com/DavIT-Futures/SplitFree/blob/main/CHANGELOG.en.md
           NOTES
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" SplitFree.apk --clobber

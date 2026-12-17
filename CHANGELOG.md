@@ -1,6 +1,8 @@
 # Historia wersji
 
-Źródło danych: [`src/data/changelog.json`](src/data/changelog.json).
+🇬🇧 [English](CHANGELOG.en.md)
+
+Źródło danych: [`src/data/changelog.json`](src/data/changelog.json) (pliki generuje `node scripts/changelog_md.mjs`).
 
 Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
