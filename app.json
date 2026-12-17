@@ -2,7 +2,7 @@
   "expo": {
     "name": "SplitFree",
     "slug": "splitfree",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "splitfree",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.davitfutures.splitfree",
-      "versionCode": 2,
+      "versionCode": 3,
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
@@ -26,7 +26,11 @@
           "android": {
             "buildArchs": [
               "arm64-v8a"
-            ]
+            ],
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enableBundleCompression": true,
+            "useLegacyPackaging": true
           }
         }
       ],

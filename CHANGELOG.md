@@ -4,7 +4,14 @@
 
 Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
-Numeracja: `1.0.x` = build APK 1.0.0 + aktualizacje w tle (x). Pierwszy testowy APK miał numer 0.1.0.
+Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x), wcześniej `1.0.x` na buildzie 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
+
+## 1.1.0 — Mniejszy APK
+
+_2026-12-17 · nowy APK (build 3)_
+
+- Mniejszy plik do pobrania przy pierwszej instalacji: tylko potrzebne ikony, skompresowany kod i biblioteki, usunięte nieużywane klasy i zasoby
+- Zawiera wszystko z wersji 1.0.1–1.0.4
 
 ## 1.0.4 — Aktualizacje w trakcie używania
 
