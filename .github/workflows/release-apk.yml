@@ -83,6 +83,7 @@ jobs:
           NOTES
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" SplitFree.apk --clobber
+            gh release edit "$TAG" --notes-file notes.md
           else
             gh release create "$TAG" SplitFree.apk --title "SplitFree ${VERSION} (build ${BUILD})" --notes-file notes.md --latest
           fi
