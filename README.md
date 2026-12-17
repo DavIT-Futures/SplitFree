@@ -1,10 +1,12 @@
 # SplitFree
 
+🇬🇧 [English](README.en.md)
+
 **Strona projektu:** https://davit-futures.github.io/SplitFree/
 
 Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alternatywa dla Splitwise: bez reklam, bez limitów wydatków dziennie i z większą liczbą funkcji. [Historia wersji](CHANGELOG.md)
 
-## Stan (wersja 1.0.3)
+## Stan (wersja 1.1.0)
 
 - ✅ Grupy z osobami i walutą (PLN, EUR, USD, GBP, CHF, CZK, NOK, SEK)
 - ✅ Wydatki dzielone po równo między wybrane osoby (grosze z zaokrąglenia rozdzielane uczciwie)
@@ -16,6 +18,7 @@ Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alter
 - ✅ Podział po równo, procentowo i dowolnymi kwotami z udowodnionym minimum przelewów (1.0.1)
 - ✅ Edycja i usuwanie wydatków, podział w udziałach, kategorie podpowiadane z nazwy, data i notatka, „Na co poszło”, zmiana imion i dodawanie osób (1.0.3)
 - ✅ Aktualizacje w trakcie używania: pasek „Nowa wersja gotowa” i link do nowego APK (1.0.4)
+- ✅ Mniejszy APK: R8, skompresowany kod i biblioteki (1.1.0)
 - ⏳ Zdjęcia paragonów
 - ✅ Schemat chmury w Supabase (grupy, osoby, wydatki, RLS, zaproszenia kodem) i workflow zakładający projekt
 - ✅ Logowanie linkiem z e-maila, wspólne grupy w chmurze z synchronizacją w tle, zaproszenia linkiem lub kodem (1.0.2)
@@ -35,6 +38,7 @@ src/data/           changelog.json (historia wersji)
 __tests__/          testy Jest (SQLite z Node: node:sqlite)
 ```
 
+- Wszystko, co widzi użytkownik, jest po polsku i po angielsku: aplikacja (`tr()` + `en.json`), strona, README, historia wersji i notatki do APK.
 - Kwoty to liczby całkowite w groszach, żadnych floatów.
 - Spłata między osobami jest zapisywana jak wydatek (płaci A, udział B), więc ta sama matematyka liczy salda.
 - Foldery `android/` i `ios/` nie są w repo: Expo generuje je przy buildzie (Continuous Native Generation).
@@ -55,6 +59,7 @@ npx jest
 npx tsc --noEmit
 npx expo lint
 node scripts/i18n_check.mjs
+node scripts/changelog_md.mjs --check   # CHANGELOG.md + CHANGELOG.en.md z src/data/changelog.json
 ```
 
 ### Build w chmurze Expo (bez komputera)
