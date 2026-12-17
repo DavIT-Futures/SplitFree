@@ -6,6 +6,14 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.0.x` = build APK 1.0.0 + aktualizacje w tle (x). Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.0.4 — Aktualizacje w trakcie używania
+
+_2026-12-17 · aktualizacja w tle_
+
+- Nowa wersja pobiera się w tle także wtedy, gdy aplikacja jest otwarta (co 30 minut i po powrocie do aplikacji), a pasek u góry pozwala ją od razu uruchomić
+- Gdy wyjdzie nowy APK, pasek u góry podaje link do pobrania
+- Mniej danych: aplikacja ładuje tylko jeden zestaw ikon zamiast kilkunastu, więc kod jest mniejszy o 1 MB, a sprawdzanie aktualizacji, gdy nic nowego nie ma, to jedno małe zapytanie
+
 ## 1.0.3 — Edycja wydatków, kategorie i udziały
 
 _2026-12-16 · aktualizacja w tle_

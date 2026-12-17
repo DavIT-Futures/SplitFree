@@ -15,6 +15,7 @@ Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alter
 - ✅ Testy (Jest): kwoty, podział, salda, rozliczenie, migracje i zapytania SQLite
 - ✅ Podział po równo, procentowo i dowolnymi kwotami z udowodnionym minimum przelewów (1.0.1)
 - ✅ Edycja i usuwanie wydatków, podział w udziałach, kategorie podpowiadane z nazwy, data i notatka, „Na co poszło”, zmiana imion i dodawanie osób (1.0.3)
+- ✅ Aktualizacje w trakcie używania: pasek „Nowa wersja gotowa” i link do nowego APK (1.0.4)
 - ⏳ Zdjęcia paragonów
 - ✅ Schemat chmury w Supabase (grupy, osoby, wydatki, RLS, zaproszenia kodem) i workflow zakładający projekt
 - ✅ Logowanie linkiem z e-maila, wspólne grupy w chmurze z synchronizacją w tle, zaproszenia linkiem lub kodem (1.0.2)
@@ -79,4 +80,6 @@ node scripts/i18n_check.mjs
 
 - Zmiany tylko w TypeScript/UI → commit z `[update]` w opisie.
 - Zmiany natywne (nowe paczki natywne, `app.json`, numer wersji) → nowy APK: commit z `[build]`.
-- `runtimeVersion` z fingerprintu pilnuje, żeby aktualizacja nie trafiła do niezgodnego buildu.
+- `runtimeVersion` z fingerprintu pilnuje, żeby aktualizacja nie trafiła do niezgodnego buildu. Workflow „EAS update” sprawdza przed publikacją, czy jest gotowy APK z tym samym fingerprintem, i zatrzymuje się z błędem, gdy go nie ma (chyba że ten sam commit ma `[build]`).
+- Aplikacja sprawdza aktualizacje przy starcie (expo-updates, `ON_LOAD`), a potem co 30 minut i po powrocie do aplikacji (`src/components/LiveUpdateBanner.tsx`). Pobrana aktualizacja pokazuje pasek „Uruchom ponownie”, nowy APK na GitHub Releases pasek „Pobierz”.
+- Mało danych: aktualizacje przychodzą jako różnica bajtkodu Hermes względem poprzedniej (bundle diffing EAS Update, domyślnie od SDK 56, a od SDK 58 build wysyła też bundel z APK, więc i pierwsza aktualizacja po instalacji jest różnicą). Pliki (ikony, fonty), które już są w APK, nie są pobierane ponownie. Ikony importujemy pojedynczo (`@expo/vector-icons/Ionicons`), bo import z `@expo/vector-icons` dokłada wszystkie zestawy (3,9 MB fontów).

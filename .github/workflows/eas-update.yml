@@ -41,6 +41,25 @@ jobs:
       - name: Unit tests
         run: npx jest --ci
 
+      # runtimeVersion is the fingerprint of the native part. If no finished APK
+      # has the same one, the update would reach no phone, so stop here with a
+      # clear error (unless this commit also builds a new APK with [build]).
+      - name: Check that an installed APK can take this update
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          RUNTIME=$(npx @expo/fingerprint fingerprint:generate --platform android | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).hash))')
+          echo "runtimeVersion: $RUNTIME"
+          COUNT=$(eas build:list --platform android --status finished --runtime-version "$RUNTIME" --limit 1 --json --non-interactive | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).length))')
+          if [ "$COUNT" = "0" ]; then
+            if echo "$MESSAGE" | grep -qF '[build]'; then
+              echo "::warning::No APK with runtime $RUNTIME yet; the [build] in this commit makes one."
+            else
+              echo "::error::Native code changed (runtime $RUNTIME): no APK can take this update. Build a new APK with [build]."
+              exit 1
+            fi
+          fi
+
       - name: Publish update
         env:
           MESSAGE: ${{ inputs.message || github.event.head_commit.message }}
