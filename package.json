@@ -42,8 +42,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "lint": "expo lint",
-    "i18n": "node scripts/i18n_check.mjs",
-    "changelog": "node scripts/changelog_md.mjs"
+    "i18n": "node scripts/i18n_check.mjs"
   },
   "private": true
 }
