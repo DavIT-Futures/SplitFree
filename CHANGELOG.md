@@ -8,6 +8,14 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x), wcześniej `1.0.x` na buildzie 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.1.4 — Stałe menu na dole i Aktywność
+
+_2026-12-17 · aktualizacja w tle_
+
+- Dolne menu z 4 przyciskami (Grupy, Aktywność, Konto, Więcej) jest widoczne na każdym ekranie, także w grupie i przy dodawaniu wydatku; chowa się, gdy piszesz na klawiaturze
+- Nowa zakładka Aktywność: najnowsze wydatki i spłaty ze wszystkich grup, dotknięcie otwiera wydatek
+- Konto i synchronizacja ma własną zakładkę zamiast pozycji w „Więcej”
+
 ## 1.1.3 — Przyciski nad paskiem nawigacji Androida
 
 _2026-12-17 · aktualizacja w tle_

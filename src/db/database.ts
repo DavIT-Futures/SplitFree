@@ -371,7 +371,33 @@ export async function deleteExpense(id: string): Promise<void> {
   notifyDataChanged(true);
 }
 
-export async function listExpenses(groupId: string): Promise<Expense[]> {
+export function listExpenses(groupId: string): Promise<Expense[]> {
+  return queryExpenses('e.group_id = ?', [groupId]);
+}
+
+/** One expense or payment from any group, with the names the activity list shows. */
+export type ActivityItem = Expense & { groupName: string; payerName: string; payeeName: string | null };
+
+/** Newest expenses and payments from all groups (not archived or deleted), for the Activity tab. */
+export async function recentActivity(limit = 100): Promise<ActivityItem[]> {
+  const conn = await getDb();
+  const expenses = await queryExpenses(
+    'e.group_id IN (SELECT id FROM groups WHERE deleted_at IS NULL AND archived = 0)',
+    [],
+    limit,
+  );
+  if (expenses.length === 0) return [];
+  const groups = new Map((await conn.getAllAsync<{ id: string; name: string }>('SELECT id, name FROM groups')).map((g) => [g.id, g.name]));
+  const members = new Map((await conn.getAllAsync<{ id: string; name: string }>('SELECT id, name FROM members')).map((m) => [m.id, m.name]));
+  return expenses.map((e) => ({
+    ...e,
+    groupName: groups.get(e.groupId) ?? '',
+    payerName: members.get(e.paidBy) ?? '?',
+    payeeName: e.kind === 'payment' ? (members.get(e.shares[0]?.memberId ?? '') ?? '?') : null,
+  }));
+}
+
+async function queryExpenses(where: string, args: string[], limit?: number): Promise<Expense[]> {
   const conn = await getDb();
   const rows = await conn.getAllAsync<{
     id: string;
@@ -385,11 +411,17 @@ export async function listExpenses(groupId: string): Promise<Expense[]> {
     date: string;
     category: string | null;
     note: string | null;
-  }>('SELECT * FROM expenses WHERE group_id = ? AND deleted_at IS NULL ORDER BY date DESC, created_at DESC', groupId);
-  const shares = await conn.getAllAsync<{ expense_id: string; member_id: string; amount: number }>(
-    `SELECT s.* FROM expense_shares s JOIN expenses e ON e.id = s.expense_id WHERE e.group_id = ? AND e.deleted_at IS NULL`,
-    groupId,
+  }>(
+    `SELECT * FROM expenses e WHERE ${where} AND e.deleted_at IS NULL ORDER BY e.date DESC, e.created_at DESC${limit ? ` LIMIT ${Math.floor(limit)}` : ''}`,
+    ...args,
   );
+  const ids = rows.map((r) => r.id);
+  const shares = ids.length
+    ? await conn.getAllAsync<{ expense_id: string; member_id: string; amount: number }>(
+        `SELECT s.* FROM expense_shares s WHERE s.expense_id IN (${ids.map(() => '?').join(',')})`,
+        ...ids,
+      )
+    : [];
   const byExpense = new Map<string, Share[]>();
   for (const s of shares) {
     const list = byExpense.get(s.expense_id) ?? [];

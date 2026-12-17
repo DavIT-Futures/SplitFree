@@ -8,6 +8,14 @@ Full history with commits: https://davit-futures.github.io/SplitFree/en/#wersje
 
 Numbering: `1.1.x` = APK build 1.1.0 + background updates (x), before that `1.0.x` on build 1.0.0. The first test APK was 0.1.0.
 
+## 1.1.4 — Bottom menu everywhere and Activity
+
+_2026-12-17 · background update_
+
+- The bottom menu with 4 buttons (Groups, Activity, Account, More) is visible on every screen, also inside a group and when adding an expense; it hides while you type on the keyboard
+- New Activity tab: the newest expenses and payments from all groups, tap one to open it
+- Account and sync has its own tab instead of an item in “More”
+
 ## 1.1.3 — Buttons above the Android navigation bar
 
 _2026-12-17 · background update_
