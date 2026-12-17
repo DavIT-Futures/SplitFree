@@ -1,6 +1,24 @@
 {
-  "current": "1.0.3",
+  "current": "1.0.4",
   "releases": [
+    {
+      "version": "1.0.4",
+      "date": "2026-12-17",
+      "kind": "update",
+      "title": "Aktualizacje w trakcie używania",
+      "features": [
+        "Nowa wersja pobiera się w tle także wtedy, gdy aplikacja jest otwarta (co 30 minut i po powrocie do aplikacji), a pasek u góry pozwala ją od razu uruchomić",
+        "Gdy wyjdzie nowy APK, pasek u góry podaje link do pobrania",
+        "Mniej danych: aplikacja ładuje tylko jeden zestaw ikon zamiast kilkunastu, więc kod jest mniejszy o 1 MB, a sprawdzanie aktualizacji, gdy nic nowego nie ma, to jedno małe zapytanie"
+      ],
+      "title_en": "Updates while you use the app",
+      "features_en": [
+        "New versions download in the background also while the app is open (every 30 minutes and when you come back to it), and a bar at the top lets you restart into them",
+        "When a new APK is out, the bar at the top links to the download",
+        "Less data: the app loads one icon set instead of over a dozen, so the code is 1 MB smaller, and checking for updates when nothing is new is one small request"
+      ],
+      "commits": []
+    },
     {
       "version": "1.0.3",
       "date": "2026-12-16",

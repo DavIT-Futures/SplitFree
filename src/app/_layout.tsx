@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { startAutoSync } from '@/cloud/cloud';
+import { LiveUpdateBanner } from '@/components/LiveUpdateBanner';
 import { getDb } from '@/db/database';
 import { tr } from '@/i18n';
 import { colors, scheme } from '@/theme';
@@ -42,6 +43,7 @@ export default function RootLayout() {
         <Stack.Screen name="join" options={{ title: tr('Dołącz do grupy') }} />
         <Stack.Screen name="claim" options={{ title: tr('Kim jesteś?'), headerBackVisible: false }} />
       </Stack>
+      <LiveUpdateBanner />
     </>
   );
 }
