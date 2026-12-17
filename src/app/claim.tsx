@@ -1,10 +1,11 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 
 import { myUserId } from '@/cloud/cloud';
 import { Button, Card, Field, s, SectionTitle } from '@/components/ui';
 import { addMember, claimMember, getGroup, listMembers, type Group, type Member } from '@/db/database';
+import { openGroup } from '@/group/current';
 import { tr } from '@/i18n';
 
 /** After joining a group: "which of these people are you?" (or add me as a new person). */
@@ -19,7 +20,7 @@ export default function ClaimScreen() {
     listMembers(groupId).then((m) => setFree(m.filter((x) => !x.userId)));
   }, [groupId]);
 
-  const open = () => router.replace({ pathname: '/group/[id]', params: { id: groupId } });
+  const open = () => openGroup(groupId);
 
   async function pick(memberId: string) {
     const uid = await myUserId();

@@ -151,25 +151,3 @@ describe('other currencies', () => {
   });
 });
 
-describe('activity', () => {
-  it('lists the newest expenses and payments from all groups with names', async () => {
-    const db = freshDb();
-    const trip = await db.createGroup({ name: 'Trip', currency: 'PLN', me: 'Me', others: ['Ania'] });
-    const flat = await db.createGroup({ name: 'Flat', currency: 'EUR', me: 'Me', others: ['Bartek'] });
-    const [me1, ania] = (await db.listMembers(trip)).map((m) => m.id);
-    const [me2, bartek] = (await db.listMembers(flat)).map((m) => m.id);
-    const base = { kind: 'expense' as const, category: null, note: null };
-    await db.addExpense({ ...base, groupId: trip, title: 'Fuel', amount: 200, paidBy: me1, date: '2026-12-10', shares: [{ memberId: me1, amount: 100 }, { memberId: ania, amount: 100 }] });
-    await db.addExpense({ ...base, groupId: flat, title: 'Rent', amount: 1000, paidBy: bartek, date: '2026-12-12', shares: [{ memberId: me2, amount: 500 }, { memberId: bartek, amount: 500 }] });
-    await db.addPayment(trip, { from: ania, to: me1, amount: 100 }, '2026-12-11');
-
-    const items = await db.recentActivity();
-    expect(items.map((e) => [e.title, e.groupName, e.payerName, e.payeeName])).toEqual([
-      ['Rent', 'Flat', 'Bartek', null],
-      [expect.any(String), 'Trip', 'Ania', 'Me'],
-      ['Fuel', 'Trip', 'Me', null],
-    ]);
-    expect(items[0].shares).toHaveLength(2);
-    expect(await db.recentActivity(1)).toHaveLength(1);
-  });
-});

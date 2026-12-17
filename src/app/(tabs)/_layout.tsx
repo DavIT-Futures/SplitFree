@@ -1,15 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, Tabs } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Tabs } from 'expo-router';
 
 import { TABS } from '@/components/AppTabBar';
-import { tr } from '@/i18n';
+import { CurrentGroupShareButton, GroupHeaderTitle } from '@/group/ui';
 import { colors } from '@/theme';
-
-/** Header titles where the tab label alone is too short. */
-const HEADER: Partial<Record<(typeof TABS)[number]['name'], () => string>> = {
-  account: () => tr('Konto i synchronizacja'),
-};
 
 export default function TabsLayout() {
   return (
@@ -32,16 +26,10 @@ export default function TabsLayout() {
           name={t.name}
           options={{
             title: t.title(),
-            headerTitle: HEADER[t.name]?.() ?? t.title(),
+            // Group tabs: the group's name, big, in the header (tap to switch groups).
+            headerTitle: t.group ? () => <GroupHeaderTitle /> : t.title(),
+            headerRight: t.group && t.name !== 'people' ? () => <CurrentGroupShareButton /> : undefined,
             tabBarIcon: ({ color, size }) => <Ionicons name={t.icon} color={color as string} size={size} />,
-            headerRight:
-              t.name === 'index'
-                ? () => (
-                    <Pressable onPress={() => router.push('/join')} hitSlop={12} style={{ marginRight: 16 }} accessibilityLabel={tr('Dołącz do grupy kodem')}>
-                      <Ionicons name="enter-outline" size={24} color={colors.accent} />
-                    </Pressable>
-                  )
-                : undefined,
           }}
         />
       ))}

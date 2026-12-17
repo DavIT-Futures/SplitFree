@@ -375,28 +375,6 @@ export function listExpenses(groupId: string): Promise<Expense[]> {
   return queryExpenses('e.group_id = ?', [groupId]);
 }
 
-/** One expense or payment from any group, with the names the activity list shows. */
-export type ActivityItem = Expense & { groupName: string; payerName: string; payeeName: string | null };
-
-/** Newest expenses and payments from all groups (not archived or deleted), for the Activity tab. */
-export async function recentActivity(limit = 100): Promise<ActivityItem[]> {
-  const conn = await getDb();
-  const expenses = await queryExpenses(
-    'e.group_id IN (SELECT id FROM groups WHERE deleted_at IS NULL AND archived = 0)',
-    [],
-    limit,
-  );
-  if (expenses.length === 0) return [];
-  const groups = new Map((await conn.getAllAsync<{ id: string; name: string }>('SELECT id, name FROM groups')).map((g) => [g.id, g.name]));
-  const members = new Map((await conn.getAllAsync<{ id: string; name: string }>('SELECT id, name FROM members')).map((m) => [m.id, m.name]));
-  return expenses.map((e) => ({
-    ...e,
-    groupName: groups.get(e.groupId) ?? '',
-    payerName: members.get(e.paidBy) ?? '?',
-    payeeName: e.kind === 'payment' ? (members.get(e.shares[0]?.memberId ?? '') ?? '?') : null,
-  }));
-}
-
 async function queryExpenses(where: string, args: string[], limit?: number): Promise<Expense[]> {
   const conn = await getDb();
   const rows = await conn.getAllAsync<{

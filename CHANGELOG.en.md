@@ -8,6 +8,14 @@ Full history with commits: https://davit-futures.github.io/SplitFree/en/#wersje
 
 Numbering: `1.1.x` = APK build 1.1.0 + background updates (x), before that `1.0.x` on build 1.0.0. The first test APK was 0.1.0.
 
+## 1.1.5 — The app works on one group
+
+_2026-12-17 · background update_
+
+- You pick a group first and the whole app then shows only that group; the choice is remembered, so the next start opens straight into your group
+- The group's name in big letters in the header; tap it to switch groups, create a new one or join with a code
+- Bottom menu for the group: Expenses, Balance (who owes whom, where the money went), People (names, invites) and More (account, language, theme)
+
 ## 1.1.4 — Bottom menu everywhere and Activity
 
 _2026-12-17 · background update_

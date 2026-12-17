@@ -6,6 +6,7 @@ import { myUserId, supabaseRemote, useSession } from '@/cloud/cloud';
 import { joinGroup } from '@/cloud/sync';
 import { Button, Field, s } from '@/components/ui';
 import { listMembers } from '@/db/database';
+import { openGroup } from '@/group/current';
 import { tr } from '@/i18n';
 import { colors } from '@/theme';
 
@@ -26,7 +27,7 @@ export default function JoinScreen() {
       if (!id) return setError(tr('Nie ma grupy z takim kodem. Sprawdź kod u osoby, która zaprasza.'));
       const uid = await myUserId();
       const members = await listMembers(id);
-      if (members.some((m) => m.userId === uid)) router.replace({ pathname: '/group/[id]', params: { id } });
+      if (members.some((m) => m.userId === uid)) openGroup(id);
       else router.replace({ pathname: '/claim', params: { groupId: id } });
     } catch (e) {
       setError((e as Error).message);

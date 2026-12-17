@@ -7,25 +7,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tr } from '@/i18n';
 import { colors } from '@/theme';
 
-export type TabName = 'index' | 'activity' | 'account' | 'more';
+export type TabName = 'index' | 'balance' | 'people' | 'more';
 
-/** The four main tabs, shared by the real tab bar and the copy under every other screen. */
-export const TABS: { name: TabName; href: '/' | '/activity' | '/account' | '/more'; title: () => string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { name: 'index', href: '/', title: () => tr('Grupy'), icon: 'people-outline' },
-  { name: 'activity', href: '/activity', title: () => tr('Aktywność'), icon: 'time-outline' },
-  { name: 'account', href: '/account', title: () => tr('Konto'), icon: 'person-circle-outline' },
-  { name: 'more', href: '/more', title: () => tr('Więcej'), icon: 'ellipsis-horizontal' },
+/** The four main tabs, shared by the real tab bar and the copy under every other screen. The first three show the current group. */
+export const TABS: { name: TabName; href: '/' | '/balance' | '/people' | '/more'; title: () => string; icon: keyof typeof Ionicons.glyphMap; group: boolean }[] = [
+  { name: 'index', href: '/', title: () => tr('Wydatki'), icon: 'receipt-outline', group: true },
+  { name: 'balance', href: '/balance', title: () => tr('Saldo'), icon: 'swap-horizontal-outline', group: true },
+  { name: 'people', href: '/people', title: () => tr('Osoby'), icon: 'people-outline', group: true },
+  { name: 'more', href: '/more', title: () => tr('Więcej'), icon: 'ellipsis-horizontal', group: false },
 ];
 
 /** Which tab a screen outside the tabs belongs to (lit in the bar under it). */
 const OWNER: Record<string, TabName> = {
+  groups: 'index',
   'group/[id]': 'index',
   'group-new': 'index',
   'expense-new': 'index',
-  members: 'index',
   join: 'index',
   claim: 'index',
-  auth: 'account',
+  account: 'more',
+  auth: 'more',
 };
 
 /** Hides the bar while the keyboard is open: the keyboard covers the bottom anyway. */

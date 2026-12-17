@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Button, Chip, Field, s, SectionTitle } from '@/components/ui';
 import { createGroup } from '@/db/database';
 import { COMMON_CURRENCIES } from '@/money/money';
+import { openGroup } from '@/group/current';
 import { lang, tr } from '@/i18n';
 import { colors } from '@/theme';
 
@@ -24,7 +24,7 @@ export default function NewGroupScreen() {
     if (!name.trim()) return setError(tr('Podaj nazwę grupy.'));
     if (!people.length) return setError(tr('Dodaj co najmniej jedną osobę oprócz siebie.'));
     const id = await createGroup({ name, currency, me: me.trim() || tr('Ja'), others: people });
-    router.replace({ pathname: '/group/[id]', params: { id } });
+    openGroup(id);
   }
 
   return (

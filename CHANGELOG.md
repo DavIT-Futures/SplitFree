@@ -8,6 +8,14 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x), wcześniej `1.0.x` na buildzie 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.1.5 — Aplikacja w kontekście grupy
+
+_2026-12-17 · aktualizacja w tle_
+
+- Najpierw wybierasz grupę, a cała aplikacja pokazuje potem tylko ją; wybór jest zapamiętany, więc przy następnym uruchomieniu od razu widzisz swoją grupę
+- Nazwa grupy dużą czcionką w nagłówku; stuknięcie w nią przełącza grupę, zakłada nową albo dołącza kodem
+- Dolne menu dla grupy: Wydatki, Saldo (kto komu ile, na co poszło), Osoby (imiona, zaproszenia) i Więcej (konto, język, motyw)
+
 ## 1.1.4 — Stałe menu na dole i Aktywność
 
 _2026-12-17 · aktualizacja w tle_

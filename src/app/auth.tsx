@@ -38,7 +38,7 @@ export default function AuthScreen() {
         <>
           <Text style={s.title}>{tr('Nie udało się zalogować')}</Text>
           <Text style={[s.muted, { textAlign: 'center' }]}>{error}</Text>
-          <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Link z maila działa raz i przez godzinę. Wyślij nowy w zakładce Konto.')}</Text>
+          <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Link z maila działa raz i przez godzinę. Wyślij nowy w Więcej → Konto.')}</Text>
           <Button title={tr('Konto')} onPress={() => router.replace('/account')} />
         </>
       ) : (

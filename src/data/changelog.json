@@ -1,6 +1,24 @@
 {
-  "current": "1.1.4",
+  "current": "1.1.5",
   "releases": [
+    {
+      "version": "1.1.5",
+      "date": "2026-12-17",
+      "kind": "update",
+      "title": "Aplikacja w kontekście grupy",
+      "features": [
+        "Najpierw wybierasz grupę, a cała aplikacja pokazuje potem tylko ją; wybór jest zapamiętany, więc przy następnym uruchomieniu od razu widzisz swoją grupę",
+        "Nazwa grupy dużą czcionką w nagłówku; stuknięcie w nią przełącza grupę, zakłada nową albo dołącza kodem",
+        "Dolne menu dla grupy: Wydatki, Saldo (kto komu ile, na co poszło), Osoby (imiona, zaproszenia) i Więcej (konto, język, motyw)"
+      ],
+      "title_en": "The app works on one group",
+      "features_en": [
+        "You pick a group first and the whole app then shows only that group; the choice is remembered, so the next start opens straight into your group",
+        "The group's name in big letters in the header; tap it to switch groups, create a new one or join with a code",
+        "Bottom menu for the group: Expenses, Balance (who owes whom, where the money went), People (names, invites) and More (account, language, theme)"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.4",
       "date": "2026-12-17",
