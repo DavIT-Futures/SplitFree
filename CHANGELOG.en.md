@@ -8,6 +8,12 @@ Full history with commits: https://davit-futures.github.io/SplitFree/en/#wersje
 
 Numbering: `1.1.x` = APK build 1.1.0 + background updates (x), before that `1.0.x` on build 1.0.0. The first test APK was 0.1.0.
 
+## 1.1.3 — Buttons above the Android navigation bar
+
+_2026-12-17 · background update_
+
+- Bottom buttons (e.g. “Save” on an expense, “+ Expense” in a group) and the ends of lists no longer hide under Android's 3-button navigation or the gesture bar
+
 ## 1.1.2 — Current exchange rates
 
 _2026-12-17 · background update_

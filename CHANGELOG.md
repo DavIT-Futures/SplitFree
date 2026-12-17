@@ -8,6 +8,12 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x), wcześniej `1.0.x` na buildzie 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.1.3 — Przyciski nad paskiem nawigacji Androida
+
+_2026-12-17 · aktualizacja w tle_
+
+- Dolne przyciski (np. „Zapisz” przy wydatku, „+ Wydatek” w grupie) i końce list nie chowają się już pod 3 przyciskami nawigacji Androida ani pod paskiem gestów
+
 ## 1.1.2 — Bieżące kursy walut
 
 _2026-12-17 · aktualizacja w tle_
