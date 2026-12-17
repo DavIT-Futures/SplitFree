@@ -1,6 +1,23 @@
 {
-  "current": "1.0.4",
+  "current": "1.1.0",
   "releases": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-17",
+      "kind": "build",
+      "build": 3,
+      "title": "Mniejszy APK",
+      "features": [
+        "Mniejszy plik do pobrania przy pierwszej instalacji: tylko potrzebne ikony, skompresowany kod i biblioteki, usunięte nieużywane klasy i zasoby",
+        "Zawiera wszystko z wersji 1.0.1–1.0.4"
+      ],
+      "title_en": "Smaller APK",
+      "features_en": [
+        "Smaller download on first install: only the icons in use, compressed code and libraries, unused classes and resources removed",
+        "Includes everything from 1.0.1–1.0.4"
+      ],
+      "commits": []
+    },
     {
       "version": "1.0.4",
       "date": "2026-12-17",
