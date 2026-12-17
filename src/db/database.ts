@@ -20,6 +20,8 @@ export type Group = {
   /** Shared in the cloud: synced with everyone who joined. */
   cloud: boolean;
   inviteCode: string | null;
+  /** Cloud account that founded a shared group; null for a group only on this phone. */
+  owner: string | null;
 };
 
 export type Member = {
@@ -118,6 +120,10 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE expenses ADD COLUMN rate INTEGER NOT NULL DEFAULT 1000000;
   `,
+  // 4: who founded a shared group (cloud account id); only they can rename it. NULL for groups only on this phone.
+  `
+  ALTER TABLE groups ADD COLUMN owner TEXT;
+  `,
 ];
 
 export function getDb(): Promise<SQLite.SQLiteDatabase> {
@@ -146,7 +152,7 @@ const now = () => new Date().toISOString();
 /* Groups and members                                                       */
 /* ------------------------------------------------------------------------ */
 
-type GroupRow = { id: string; name: string; currency: string; created_at: string; archived: number; cloud: number; invite_code: string | null };
+type GroupRow = { id: string; name: string; currency: string; created_at: string; archived: number; cloud: number; invite_code: string | null; owner: string | null };
 const toGroup = (r: GroupRow): Group => ({
   id: r.id,
   name: r.name,
@@ -155,7 +161,22 @@ const toGroup = (r: GroupRow): Group => ({
   archived: !!r.archived,
   cloud: !!r.cloud,
   inviteCode: r.invite_code,
+  owner: r.owner,
 });
+
+/**
+ * Only the founder renames a group: anyone for a group only on this phone (it was
+ * made here), the owner account for a shared one. The cloud enforces it too.
+ */
+export const canRenameGroup = (g: Group, myUid: string | null): boolean => !g.cloud || (!!g.owner && g.owner === myUid);
+
+export async function renameGroup(id: string, name: string): Promise<void> {
+  const clean = name.trim().slice(0, 200);
+  if (!clean) return;
+  const conn = await getDb();
+  await conn.runAsync('UPDATE groups SET name = ?, dirty = 1, updated_at = ? WHERE id = ?', clean, now(), id);
+  notifyDataChanged(true);
+}
 
 /** Creates a group with the phone's owner and the other people in it. */
 export async function createGroup(input: { name: string; currency: string; me: string; others: string[] }): Promise<string> {

@@ -8,6 +8,14 @@ Full history with commits: https://davit-futures.github.io/SplitFree/en/#wersje
 
 Numbering: `1.1.x` = APK build 1.1.0 + background updates (x), before that `1.0.x` on build 1.0.0. The first test APK was 0.1.0.
 
+## 1.1.6 — Rename a group and a new header
+
+_2026-12-17 · background update_
+
+- The group's founder can rename it (pencil in the header); in a shared group everyone gets the new name, and the cloud makes sure nobody else can change it
+- New group header: a coloured tile with initials, the name in big letters and below it the number of people, the currency and whether the group is shared
+- Group tiles in the group list too
+
 ## 1.1.5 — The app works on one group
 
 _2026-12-17 · background update_

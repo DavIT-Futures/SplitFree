@@ -1,6 +1,24 @@
 {
-  "current": "1.1.5",
+  "current": "1.1.6",
   "releases": [
+    {
+      "version": "1.1.6",
+      "date": "2026-12-17",
+      "kind": "update",
+      "title": "Zmiana nazwy grupy i nowy nagłówek",
+      "features": [
+        "Założyciel grupy może zmienić jej nazwę (ołówek w nagłówku); we wspólnej grupie nowa nazwa pojawia się u wszystkich, a chmura pilnuje, żeby nikt inny jej nie zmienił",
+        "Nowy nagłówek grupy: kolorowy kafelek z inicjałami, duża nazwa i pod nią liczba osób, waluta i czy grupa jest wspólna",
+        "Kafelki grup także na liście grup"
+      ],
+      "title_en": "Rename a group and a new header",
+      "features_en": [
+        "The group's founder can rename it (pencil in the header); in a shared group everyone gets the new name, and the cloud makes sure nobody else can change it",
+        "New group header: a coloured tile with initials, the name in big letters and below it the number of people, the currency and whether the group is shared",
+        "Group tiles in the group list too"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.5",
       "date": "2026-12-17",

@@ -27,7 +27,7 @@ export interface Remote {
   rpc<T = unknown>(name: string, args: Record<string, unknown>): Promise<T>;
 }
 
-type RGroup = { id: string; name: string; currency: string; invite_code: string; archived: boolean; updated_at: string; deleted_at: string | null };
+type RGroup = { id: string; name: string; currency: string; owner: string; invite_code: string; archived: boolean; updated_at: string; deleted_at: string | null };
 type RMember = { id: string; group_id: string; name: string; user_id: string | null; created_at: string; updated_at: string; deleted_at: string | null };
 type RExpense = {
   id: string;
@@ -209,6 +209,8 @@ async function pull(remote: Remote, uid: string): Promise<number> {
       g.invite_code,
     );
     n += r.changes;
+    // The founder never changes; also fills it in for groups pulled before it was stored.
+    await conn.runAsync('UPDATE groups SET owner = ? WHERE id = ? AND owner IS NOT ?', g.owner, g.id, g.owner);
     n += await pullGroup(remote, uid, g.id);
   }
   return n;
@@ -297,7 +299,7 @@ export async function shareGroup(remote: Remote, groupId: string): Promise<strin
   const conn = await getDb();
   const t = new Date().toISOString();
   await conn.withTransactionAsync(async () => {
-    await conn.runAsync('UPDATE groups SET cloud = 1, dirty = 1, updated_at = ? WHERE id = ?', t, groupId);
+    await conn.runAsync('UPDATE groups SET cloud = 1, owner = ?, dirty = 1, updated_at = ? WHERE id = ?', uid, t, groupId);
     await conn.runAsync('UPDATE members SET user_id = ?, dirty = 1, updated_at = ? WHERE group_id = ? AND is_me = 1', uid, t, groupId);
     await conn.runAsync('UPDATE members SET dirty = 1 WHERE group_id = ?', groupId);
     await conn.runAsync('UPDATE expenses SET dirty = 1 WHERE group_id = ?', groupId);

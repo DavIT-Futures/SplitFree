@@ -8,6 +8,14 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x), wcześniej `1.0.x` na buildzie 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.1.6 — Zmiana nazwy grupy i nowy nagłówek
+
+_2026-12-17 · aktualizacja w tle_
+
+- Założyciel grupy może zmienić jej nazwę (ołówek w nagłówku); we wspólnej grupie nowa nazwa pojawia się u wszystkich, a chmura pilnuje, żeby nikt inny jej nie zmienił
+- Nowy nagłówek grupy: kolorowy kafelek z inicjałami, duża nazwa i pod nią liczba osób, waluta i czy grupa jest wspólna
+- Kafelki grup także na liście grup
+
 ## 1.1.5 — Aplikacja w kontekście grupy
 
 _2026-12-17 · aktualizacja w tle_

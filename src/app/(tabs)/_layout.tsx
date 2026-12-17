@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 
 import { TABS } from '@/components/AppTabBar';
-import { CurrentGroupShareButton, GroupHeaderTitle } from '@/group/ui';
+import { GroupHeader } from '@/group/ui';
 import { colors } from '@/theme';
 
 export default function TabsLayout() {
@@ -26,9 +26,8 @@ export default function TabsLayout() {
           name={t.name}
           options={{
             title: t.title(),
-            // Group tabs: the group's name, big, in the header (tap to switch groups).
-            headerTitle: t.group ? () => <GroupHeaderTitle /> : t.title(),
-            headerRight: t.group && t.name !== 'people' ? () => <CurrentGroupShareButton /> : undefined,
+            // Group tabs: the group's own header (tile, big name, details; tap to switch groups).
+            header: t.group ? () => <GroupHeader /> : undefined,
             tabBarIcon: ({ color, size }) => <Ionicons name={t.icon} color={color as string} size={size} />,
           }}
         />

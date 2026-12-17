@@ -199,6 +199,35 @@ const equal = (groupId: string, p: Phone, paidBy: string, amount: number, betwee
     expect((await a.db.listMembers(gid)).map((m) => m.name)).toContain('Zosia');
   });
 
+  it('lets only the founder rename a shared group', async () => {
+    const a = phone(A);
+    const b = phone(B);
+    const gid = await a.db.createGroup({ name: 'Stara nazwa', currency: 'PLN', me: 'Ja', others: ['Ola'] });
+    expect(a.db.canRenameGroup((await a.db.getGroup(gid))!, null)).toBe(true); // only on this phone
+    const code = await a.sync.shareGroup(a.remote, gid);
+    await b.sync.joinGroup(b.remote, code!);
+    const onA = (await a.db.getGroup(gid))!;
+    const onB = (await b.db.getGroup(gid))!;
+    expect(onA.owner).toBe(A);
+    expect(onB.owner).toBe(A);
+    expect(a.db.canRenameGroup(onA, A)).toBe(true);
+    expect(b.db.canRenameGroup(onB, B)).toBe(false);
+
+    // The founder renames: everyone gets the new name.
+    await a.db.renameGroup(gid, '  Nowa nazwa ');
+    await a.run();
+    await b.run();
+    expect((await b.db.getGroup(gid))?.name).toBe('Nowa nazwa');
+
+    // Someone else's rename (e.g. an old app) is ignored by the cloud and corrected on their phone; sync keeps working.
+    await b.db.renameGroup(gid, 'Przejęta');
+    await b.run();
+    await b.run();
+    expect((await b.db.getGroup(gid))?.name).toBe('Nowa nazwa');
+    await a.run();
+    expect((await a.db.getGroup(gid))?.name).toBe('Nowa nazwa');
+  });
+
   it('does not let a signed-out phone or a stranger write into a group', async () => {
     const a = phone(A);
     const gid = await a.db.createGroup({ name: 'Prywatna', currency: 'PLN', me: 'Ja', others: ['X'] });

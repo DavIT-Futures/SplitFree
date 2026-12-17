@@ -60,6 +60,19 @@ begin
 end $$;
 drop trigger if exists groups_owner_account on public.groups;
 create trigger groups_owner_account after insert on public.groups for each row execute function public.add_owner_to_group();
+-- Only the founder (owner) renames a group. Other members' pushes keep the current name
+-- instead of failing, so an old name in a pending change never blocks their sync.
+create or replace function public.groups_name_by_owner() returns trigger
+language plpgsql as $$
+begin
+  if new.name is distinct from old.name and old.owner is distinct from auth.uid() then
+    new.name := old.name;
+  end if;
+  new.owner := old.owner;
+  return new;
+end $$;
+drop trigger if exists groups_name_by_owner on public.groups;
+create trigger groups_name_by_owner before update on public.groups for each row execute function public.groups_name_by_owner();
 drop trigger if exists groups_touch on public.groups;
 create trigger groups_touch before insert or update on public.groups for each row execute function public.touch_updated_at();
 

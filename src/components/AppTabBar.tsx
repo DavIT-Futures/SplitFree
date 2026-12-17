@@ -22,6 +22,7 @@ const OWNER: Record<string, TabName> = {
   groups: 'index',
   'group/[id]': 'index',
   'group-new': 'index',
+  'group-edit': 'index',
   'expense-new': 'index',
   join: 'index',
   claim: 'index',

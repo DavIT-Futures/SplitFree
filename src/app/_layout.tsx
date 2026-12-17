@@ -55,6 +55,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="group-new" options={{ title: tr('Nowa grupa'), presentation: 'modal' }} />
         <Stack.Screen name="groups" options={{ title: tr('Twoje grupy') }} />
+        <Stack.Screen name="group-edit" options={{ title: tr('Nazwa grupy'), presentation: 'modal' }} />
         <Stack.Screen name="group/[id]" options={{ title: '' }} />
         <Stack.Screen name="expense-new" options={{ title: tr('Nowy wydatek'), presentation: 'modal' }} />
         <Stack.Screen name="account" options={{ title: tr('Konto i synchronizacja') }} />
