@@ -2,19 +2,24 @@
   "expo": {
     "name": "SplitFree",
     "slug": "splitfree",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "splitfree",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.davitfutures.splitfree",
-      "buildNumber": "2"
+      "buildNumber": "3"
     },
     "android": {
       "package": "com.davitfutures.splitfree",
-      "versionCode": 3,
-      "predictiveBackGestureEnabled": false
+      "versionCode": 4,
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
+        "backgroundColor": "#3DDC97"
+      }
     },
     "plugins": [
       "expo-router",
@@ -61,6 +66,7 @@
       "eas": {
         "projectId": "bec8ebe8-9bb4-4bb3-bfc9-4c2490fb162b"
       }
-    }
+    },
+    "icon": "./assets/images/icon.png"
   }
 }

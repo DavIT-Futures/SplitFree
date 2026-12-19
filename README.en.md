@@ -6,7 +6,7 @@
 
 A free Android (and iOS) app for splitting expenses with friends, an alternative to Splitwise: no ads, no daily expense limits and more features. [Version history](CHANGELOG.en.md)
 
-## Status (version 1.1.7)
+## Status (version 1.2.0)
 
 - ✅ Groups with people and a currency (PLN, EUR, USD, GBP, CHF, CZK, NOK, SEK)
 - ✅ Expenses split equally between chosen people (rounding cents shared out fairly)
@@ -25,6 +25,7 @@ A free Android (and iOS) app for splitting expenses with friends, an alternative
 - ✅ Expenses in other currencies than the group's: the current market rate (Coinbase) for today's expenses, the central-bank rate of that day for older ones (Frankfurter), the last saved one offline, or your own; balances and settling up in the group currency to the cent (1.1.1, current rates 1.1.2)
 - ✅ A fixed bottom menu on every screen (1.1.4); the app works on one picked group: its name in the header, tabs Expenses, Balance, People, More (1.1.5); the founder renames the group, a header with the group tile (1.1.6); a Groups tab in the bottom menu (1.1.7)
 - ✅ Constant sync: sent right after every change, other people's changes live (Supabase Realtime), every 10 s and when you return to the app (1.1.7)
+- ✅ New icon: a dollar coin as the sun and a palm tree, adaptive and themed icon (1.2.0)
 - ⏳ CSV/PDF export, statistics
 
 ## Architecture

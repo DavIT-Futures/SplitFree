@@ -6,7 +6,7 @@
 
 Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alternatywa dla Splitwise: bez reklam, bez limitów wydatków dziennie i z większą liczbą funkcji. [Historia wersji](CHANGELOG.md)
 
-## Stan (wersja 1.1.7)
+## Stan (wersja 1.2.0)
 
 - ✅ Grupy z osobami i walutą (PLN, EUR, USD, GBP, CHF, CZK, NOK, SEK)
 - ✅ Wydatki dzielone po równo między wybrane osoby (grosze z zaokrąglenia rozdzielane uczciwie)
@@ -25,6 +25,7 @@ Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alter
 - ✅ Wydatki w innych walutach niż waluta grupy: kurs bieżący (Coinbase) dla dzisiejszych wydatków, kurs banków centralnych z dnia wydatku dla starszych (Frankfurter), offline ostatni zapisany, albo własny kurs; salda i rozliczenie w walucie grupy co do grosza (1.1.1, kurs bieżący 1.1.2)
 - ✅ Stałe dolne menu na każdym ekranie (1.1.4); aplikacja w kontekście wybranej grupy: nazwa grupy w nagłówku, zakładki Wydatki, Saldo, Osoby, Więcej (1.1.5); zmiana nazwy grupy przez założyciela, nagłówek z kafelkiem grupy (1.1.6); zakładka Grupy w dolnym menu (1.1.7)
 - ✅ Synchronizacja ciągła: wysyłka zaraz po każdej zmianie, zmiany innych na żywo (Supabase Realtime), co 10 s i po powrocie do aplikacji (1.1.7)
+- ✅ Nowa ikona: moneta z dolarem jako słońce i palma, ikona adaptacyjna i tematyczna (1.2.0)
 - ⏳ Eksport CSV/PDF, statystyki
 
 ## Architektura

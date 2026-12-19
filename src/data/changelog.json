@@ -1,6 +1,25 @@
 {
-  "current": "1.1.7",
+  "current": "1.2.0",
   "releases": [
+    {
+      "version": "1.2.0",
+      "date": "2026-12-19",
+      "kind": "build",
+      "build": 4,
+      "title": "Nowa ikona aplikacji",
+      "features": [
+        "Nowa ikona: złota moneta z dolarem jako słońce nad morzem i palma, czyli wspólne wydatki na wakacjach",
+        "Ikona dopasowuje się do kształtu ikon w telefonie, a w Androidzie 13+ także do motywu (ikony tematyczne)",
+        "Zawiera wszystko z wersji 1.1.1–1.1.7"
+      ],
+      "title_en": "New app icon",
+      "features_en": [
+        "New icon: a gold dollar coin as the sun over the sea and a palm tree, i.e. shared costs on holiday",
+        "The icon follows your phone's icon shape and, on Android 13+, its theme (themed icons)",
+        "Includes everything from 1.1.1–1.1.7"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.7",
       "date": "2026-12-19",
