@@ -1,6 +1,22 @@
 {
-  "current": "1.2.1",
+  "current": "1.2.2",
   "releases": [
+    {
+      "version": "1.2.2",
+      "date": "2026-12-19",
+      "kind": "update",
+      "title": "Wyraźniejszy nagłówek grupy",
+      "features": [
+        "Nagłówek bieżącej grupy to teraz pełny pasek w kolorze grupy z ciemnym, pogrubionym tekstem, tak samo kontrastowy w jasnym i ciemnym motywie",
+        "Nad nazwą napis „Grupa”, inicjały na ciemnym kafelku, większa nazwa"
+      ],
+      "title_en": "A clearer group header",
+      "features_en": [
+        "The current group's header is now a solid band in the group's colour with dark bold text, just as contrasting in the light and dark theme",
+        "“Group” above the name, initials on a dark tile, a bigger name"
+      ],
+      "commits": []
+    },
     {
       "version": "1.2.1",
       "date": "2026-12-19",

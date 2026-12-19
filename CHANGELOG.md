@@ -8,6 +8,13 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.2.x` = build APK 1.2.0 + aktualizacje w tle (x), wcześniej `1.1.x` na buildzie 1.1.0 i `1.0.x` na 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.2.2 — Wyraźniejszy nagłówek grupy
+
+_2026-12-19 · aktualizacja w tle_
+
+- Nagłówek bieżącej grupy to teraz pełny pasek w kolorze grupy z ciemnym, pogrubionym tekstem, tak samo kontrastowy w jasnym i ciemnym motywie
+- Nad nazwą napis „Grupa”, inicjały na ciemnym kafelku, większa nazwa
+
 ## 1.2.1 — Grupy na początku menu
 
 _2026-12-19 · aktualizacja w tle_

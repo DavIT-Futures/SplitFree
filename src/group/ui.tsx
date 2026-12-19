@@ -16,23 +16,36 @@ import { openGroup, useCurrentGroupId, useGroup } from './current';
 
 const AVATAR_COLORS = ['#3DDC97', '#4EA8DE', '#F4A259', '#E5989B', '#B392F0', '#F7D154', '#5FD3C6'];
 
+/** Dark ink used on top of the group colours (all of them are light enough). */
+const INK = '#0F1B17';
+
+/** The group's own colour, fixed per group (tile, header band). */
+export function groupColor(group: Group): string {
+  let h = 0;
+  for (const ch of group.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+
 /** A coloured tile with the group's initials; the colour is fixed per group. */
-export function GroupAvatar({ group, size = 46 }: { group: Group | null; size?: number }) {
-  const name = group?.name.trim() ?? '';
-  const initials =
+function initialsOf(name: string): string {
+  return (
     name
+      .trim()
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
       .map((w) => [...w][0]!.toUpperCase())
-      .join('') || '?';
-  let h = 0;
-  for (const ch of group?.id ?? '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const bg = group ? AVATAR_COLORS[h % AVATAR_COLORS.length] : colors.surfaceAlt;
+      .join('') || '?'
+  );
+}
+
+export function GroupAvatar({ group, size = 46 }: { group: Group | null; size?: number }) {
+  const initials = initialsOf(group?.name ?? '');
+  const bg = group ? groupColor(group) : colors.surfaceAlt;
   return (
     <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       {group ? (
-        <Text style={{ color: '#0F1B17', fontSize: size * 0.4, fontWeight: '800' }}>{initials}</Text>
+        <Text style={{ color: INK, fontSize: size * 0.4, fontWeight: '800' }}>{initials}</Text>
       ) : (
         <Ionicons name="albums-outline" size={size * 0.5} color={colors.muted} />
       )}
@@ -64,43 +77,58 @@ export function GroupHeader() {
   const details = group
     ? [`${people} ${plural(people, 'osoba', 'osoby', 'osób')}`, group.currency, group.cloud ? tr('wspólna') : tr('tylko w telefonie')].join(' · ')
     : tr('Dotknij, żeby wybrać albo założyć grupę');
+  // The current group stands out: a solid band in the group's own colour with
+  // dark text, the same in light and dark theme. The status bar area stays plain.
+  const band = group ? groupColor(group) : colors.accent;
   return (
-    <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-      <Pressable
-        onPress={() => router.push('/groups')}
-        style={({ pressed }) => [styles.headerMain, pressed && { opacity: 0.7 }]}
-        accessibilityRole="button"
-        accessibilityLabel={tr('Zmień grupę')}
-        accessibilityHint={group?.name}
-      >
-        <GroupAvatar group={group} />
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Text style={styles.headerName} numberOfLines={2}>
-              {id ? (group?.name ?? ' ') : tr('Wybierz grupę')}
-            </Text>
-            <Ionicons name="chevron-down" size={18} color={colors.accent} />
+    <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.band, { backgroundColor: band }]}>
+        <Pressable
+          onPress={() => router.push('/groups')}
+          style={({ pressed }) => [styles.headerMain, pressed && { opacity: 0.7 }]}
+          accessibilityRole="button"
+          accessibilityLabel={tr('Zmień grupę')}
+          accessibilityHint={group?.name}
+        >
+          <View style={styles.tile}>
+            <Text style={[styles.tileText, { color: band }]}>{group ? initialsOf(group.name) : '?'}</Text>
           </View>
-          <Text style={s.muted} numberOfLines={1}>
-            {details}
-          </Text>
-        </View>
-      </Pressable>
-      {group && canRenameGroup(group, session?.user.id ?? null) && (
-        <Pressable onPress={() => router.push('/group-edit')} hitSlop={10} style={styles.headerButton} accessibilityLabel={tr('Zmień nazwę grupy')}>
-          <Ionicons name="pencil" size={20} color={colors.accent} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.kicker} numberOfLines={1}>
+              {tr('Grupa')}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={styles.headerName} numberOfLines={2}>
+                {id ? (group?.name ?? ' ') : tr('Wybierz grupę')}
+              </Text>
+              <Ionicons name="chevron-down" size={20} color={INK} />
+            </View>
+            <Text style={styles.details} numberOfLines={1}>
+              {details}
+            </Text>
+          </View>
         </Pressable>
-      )}
-      {group && <ShareGroupButton group={group} />}
+        {group && canRenameGroup(group, session?.user.id ?? null) && (
+          <Pressable onPress={() => router.push('/group-edit')} hitSlop={10} style={styles.headerButton} accessibilityLabel={tr('Zmień nazwę grupy')}>
+            <Ionicons name="pencil" size={20} color={INK} />
+          </Pressable>
+        )}
+        {group && <ShareGroupButton group={group} onBand />}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  header: { paddingHorizontal: 12, paddingBottom: 10, backgroundColor: colors.background },
+  band: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 12, borderRadius: 20 },
   headerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  headerName: { color: colors.text, fontSize: 20, fontWeight: '800', flexShrink: 1, lineHeight: 24 },
-  headerButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt },
+  tile: { width: 48, height: 48, borderRadius: 15, backgroundColor: INK, alignItems: 'center', justifyContent: 'center' },
+  tileText: { fontSize: 19, fontWeight: '900' },
+  kicker: { color: INK, opacity: 0.7, fontSize: 11, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' },
+  headerName: { color: INK, fontSize: 22, fontWeight: '900', flexShrink: 1, lineHeight: 26 },
+  details: { color: INK, opacity: 0.8, fontSize: 13, fontWeight: '600', marginTop: 1 },
+  headerButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,27,23,0.14)' },
 });
 
 /** Share the group in the cloud (first time) or send the invite again. */
@@ -141,11 +169,11 @@ export function useShareGroup(group: Group | null | undefined) {
 }
 
 /** Header button: share the group or invite friends to it. */
-export function ShareGroupButton({ group }: { group: Group }) {
+export function ShareGroupButton({ group, onBand = false }: { group: Group; onBand?: boolean }) {
   const { share, sharing } = useShareGroup(group);
   return (
     <Pressable onPress={share} disabled={sharing} hitSlop={10} style={[styles.headerButton, { marginLeft: 6 }]} accessibilityLabel={group.cloud ? tr('Zaproś znajomych') : tr('Udostępnij grupę')}>
-      <Ionicons name={group.cloud ? 'person-add-outline' : 'cloud-upload-outline'} size={20} color={colors.accent} />
+      <Ionicons name={group.cloud ? 'person-add-outline' : 'cloud-upload-outline'} size={20} color={onBand ? INK : colors.accent} />
     </Pressable>
   );
 }

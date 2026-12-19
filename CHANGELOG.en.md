@@ -8,6 +8,13 @@ Full history with commits: https://davit-futures.github.io/SplitFree/en/#wersje
 
 Numbering: `1.2.x` = APK build 1.2.0 + background updates (x), before that `1.1.x` on build 1.1.0 and `1.0.x` on 1.0.0. The first test APK was 0.1.0.
 
+## 1.2.2 — A clearer group header
+
+_2026-12-19 · background update_
+
+- The current group's header is now a solid band in the group's colour with dark bold text, just as contrasting in the light and dark theme
+- “Group” above the name, initials on a dark tile, a bigger name
+
 ## 1.2.1 — Groups first in the menu
 
 _2026-12-19 · background update_

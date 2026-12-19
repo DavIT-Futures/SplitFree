@@ -200,5 +200,6 @@
   "Zmień grupę, załóż nową albo dołącz kodem": "Switch group, create a new one or join with a code",
   "Zmień nazwę grupy": "Rename group",
   "Zostało do rozdzielenia: {rest}": "Left to split: {rest}",
-  "Żeby dołączyć do wspólnej grupy, najpierw się zaloguj.": "Sign in first to join a shared group."
+  "Żeby dołączyć do wspólnej grupy, najpierw się zaloguj.": "Sign in first to join a shared group.",
+  "Grupa": "Group"
 }
