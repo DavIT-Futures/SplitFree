@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SplitFree — free expense splitting with friends</title>
+<meta name="description" content="A free Android app for splitting expenses in a group: trips, a shared flat, gifts. No ads, no limits, works offline. Open source.">
+<meta name="theme-color" content="#0F1B17">
+<link rel="alternate" hreflang="pl" href="https://davit-futures.github.io/SplitFree/">
+<link rel="alternate" hreflang="en" href="https://davit-futures.github.io/SplitFree/en/">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0F1B17; --bg2:#13231D; --panel:#16261F; --text:#EEF7F2; --soft:rgba(232,245,238,.78); --muted:rgba(214,236,224,.55); --line:rgba(255,255,255,.12);
+    --mint:#3DDC97; --ink:#06261A; --coral:#FF7A6B; --paper:#F6F1E7; --paperInk:#1C2A24;
+    --display:'Bricolage Grotesque', Georgia, serif; --mono:'JetBrains Mono', ui-monospace, monospace; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; background: var(--bg); }
+  body { margin: 0; color: var(--text); font: 16px/1.6 'Instrument Sans', system-ui, -apple-system, sans-serif; background: var(--bg); overflow-x: hidden; }
+  a { color: var(--mint); text-decoration: underline; text-decoration-color: rgba(61,220,151,.4); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--mint); }
+  code { font-family: var(--mono); font-size: .88em; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; position: relative; }
+
+  nav { position: fixed; inset: 0 0 auto; z-index: 20; transition: background .3s; }
+  nav.solid { background: rgba(15,27,23,.86); backdrop-filter: blur(12px); box-shadow: 0 1px 0 var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 800 19px var(--display); color: var(--text); text-decoration: none; letter-spacing: -.01em; }
+  .brand svg { width: 30px; height: 30px; }
+  nav .right { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+  nav .links { display: flex; gap: 20px; font-size: 14px; }
+  nav .links a { color: var(--soft); text-decoration: none; } nav .links a:hover { color: #fff; }
+  .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font: 600 12px var(--mono); }
+  .lang a, .lang span { padding: 5px 10px; color: var(--soft); text-decoration: none; } .lang span { background: var(--text); color: var(--bg); }
+
+  header.hero { position: relative; overflow: hidden; padding: 132px 0 88px;
+    background: radial-gradient(900px 500px at 85% 10%, rgba(61,220,151,.16), transparent 60%), radial-gradient(700px 400px at 0% 100%, rgba(255,122,107,.08), transparent 60%), var(--bg); }
+  .grid-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 48px 48px; opacity: .35; -webkit-mask: radial-gradient(ellipse at 70% 30%, #000, transparent 70%); mask: radial-gradient(ellipse at 70% 30%, #000, transparent 70%); }
+  .hero-grid { display: grid; grid-template-columns: 1.25fr .95fr; gap: 56px; align-items: center; position: relative; }
+  .kicker { font: 600 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mint); margin: 0 0 18px; display: flex; gap: 10px; align-items: center; }
+  .kicker::before { content: ''; width: 28px; height: 2px; background: var(--mint); }
+  .hero h1 { font: 800 clamp(44px, 7.2vw, 86px)/.95 var(--display); letter-spacing: -.035em; margin: 0 0 22px; text-wrap: balance; }
+  .hero h1 em { font-style: normal; color: var(--mint); }
+  .hero h1 s { text-decoration-color: var(--coral); text-decoration-thickness: .08em; color: var(--muted); }
+  .lead { font-size: clamp(17px, 2vw, 20px); color: var(--soft); max-width: 600px; margin: 0 0 30px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 14px; font-weight: 600; font-size: 15px; text-decoration: none; transition: transform .15s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.primary { background: var(--mint); color: var(--ink); box-shadow: 0 10px 30px -10px rgba(61,220,151,.7); }
+  .btn.ghost { color: var(--text); border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.04); }
+  .btn svg { width: 18px; height: 18px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 34px 0 0; padding: 0; list-style: none; font: 13px var(--mono); color: var(--soft); }
+  .facts b { color: var(--text); font-weight: 800; }
+
+  .receipt { justify-self: center; width: min(380px, 100%); background: var(--paper); color: var(--paperInk); padding: 26px 26px 30px; font: 14px/1.4 var(--mono); transform: rotate(2deg); box-shadow: 0 40px 70px -30px rgba(0,0,0,.8);
+    -webkit-mask: radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 0 100% / 18px 100% repeat-x, linear-gradient(#000, #000) top / 100% calc(100% - 7px) no-repeat;
+    mask: radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 0 100% / 18px 100% repeat-x, linear-gradient(#000, #000) top / 100% calc(100% - 7px) no-repeat; }
+  .rc-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px; margin-bottom: 8px; border-bottom: 2px solid var(--paperInk); }
+  .rc-head b { font: 800 20px var(--display); letter-spacing: -.01em; } .rc-head span { font-size: 11px; opacity: .6; }
+  .rc-line, .rc-pay, .rc-total { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; }
+  .rc-line { border-bottom: 1px dashed rgba(28,42,36,.25); opacity: 0; animation: in .5s var(--d) forwards; }
+  .rc-line small { display: block; font-size: 10.5px; opacity: .55; }
+  .rc-total { font-weight: 800; font-size: 16px; padding-top: 10px; }
+  .rc-cut { margin: 12px -26px; border-top: 2px dashed rgba(28,42,36,.4); position: relative; }
+  .rc-cut::before { content: '✂'; position: absolute; left: 14px; top: -12px; font-size: 16px; background: var(--paper); padding: 0 4px; }
+  .rc-sub { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .6; margin-bottom: 4px; }
+  .rc-pay { font-weight: 600; opacity: 0; animation: in .5s var(--d) forwards; } .rc-pay i { font-style: normal; color: #12985F; } .rc-pay b { color: #12985F; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  section { position: relative; padding: 96px 0; }
+  section.alt { background: var(--bg2); }
+  .label { font: 600 12px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mint); margin-bottom: 14px; }
+  h2 { font: 800 clamp(32px, 4.6vw, 54px)/1 var(--display); letter-spacing: -.03em; margin: 0 0 16px; text-wrap: balance; }
+  .sub { color: var(--soft); max-width: 680px; margin: 0 0 44px; font-size: 17px; }
+  .note { color: var(--muted); font-size: 14px; }
+
+  .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feat { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+  .feat .fi { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; color: var(--mint); }
+  .feat .fi svg { width: 28px; height: 28px; } .feat .fi span { font: 600 12px var(--mono); color: var(--muted); }
+  .feat h3 { margin: 0 0 6px; font: 600 21px/1.2 var(--display); letter-spacing: -.01em; }
+  .feat p { margin: 0; color: var(--soft); font-size: 15px; }
+  .feat.soon { background: transparent; border-style: dashed; } .feat.soon .fi { color: var(--muted); } .feat.soon .fi span { color: var(--coral); }
+  h3.group { font: 600 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 44px 0 16px; }
+
+  .chain { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; position: relative; padding-top: 30px; }
+  .chain::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; border-top: 2px dashed rgba(255,255,255,.25); }
+  .node { position: relative; } .node::before { content: ''; position: absolute; top: -29px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px rgba(61,220,151,.2); }
+  .node .k { font: 600 11px var(--mono); color: var(--muted); letter-spacing: .1em; }
+  .node h4 { margin: 4px 0 6px; font: 600 18px var(--display); } .node p { margin: 0; font-size: 14px; color: var(--soft); }
+  .panes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 56px; }
+  .pane { border-left: 2px solid var(--line); padding: 2px 0 2px 18px; } .pane h4 { margin: 0 0 6px; font: 600 17px var(--display); }
+
+  .timeline { position: relative; padding-left: 34px; }
+  .timeline::before { content: ''; position: absolute; left: 9px; top: 10px; bottom: 10px; width: 2px; background: repeating-linear-gradient(180deg, rgba(255,255,255,.35) 0 8px, transparent 8px 14px); }
+  .release { position: relative; padding: 18px 0 22px; border-top: 1px solid var(--line); }
+  .release .dot { position: absolute; left: -31px; top: 24px; width: 15px; height: 15px; border-radius: 50%; background: var(--bg); border: 3px solid var(--mint); }
+  .rhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .rhead h3 { margin: 0; font: 800 26px var(--mono); letter-spacing: -.03em; }
+  .rdate { margin-left: auto; color: var(--muted); font: 13px var(--mono); }
+  .rtitle { margin: 6px 0 4px; font: 600 19px var(--display); } .rfeat { margin: 0; padding-left: 20px; color: var(--soft); font-size: 15px; }
+  .tag { display: inline-block; font: 600 10px var(--mono); padding: 2px 8px; margin-right: 4px; border-radius: 999px; border: 1px solid; text-transform: uppercase; letter-spacing: .06em; vertical-align: middle; }
+  .tag.build { color: #9CC9FF; border-color: #9CC9FF; } .tag.update { color: var(--mint); border-color: var(--mint); } .tag.cloud { color: #C9A7FF; border-color: #C9A7FF; }
+  .tag.current { color: var(--ink); background: var(--mint); border-color: var(--mint); } .tag.bot { color: var(--muted); border-color: var(--line); }
+  details { margin-top: 10px; } summary { cursor: pointer; color: var(--muted); font: 13px var(--mono); }
+  .commits { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; } .commits li { padding: 6px 0; border-top: 1px dashed var(--line); color: var(--soft); }
+  .commits code { color: var(--mint); } .commits a { text-decoration: none; } .when { color: var(--muted); font: 12px var(--mono); margin: 0 6px; }
+
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+  pre { margin: 0; background: rgba(0,0,0,.3); border: 1px solid var(--line); border-radius: 14px; padding: 20px; overflow-x: auto; font: 14px/1.7 var(--mono); color: var(--soft); }
+  .side { border-left: 2px solid var(--line); padding-left: 18px; } .side h4 { margin: 0 0 6px; font: 600 18px var(--display); } .side + .side { margin-top: 26px; }
+
+  #pobierz { background: linear-gradient(180deg, var(--bg2), #0B3A27); }
+  .dlgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+  .steps { padding: 0; margin: 0; list-style: none; counter-reset: s; }
+  .steps li { counter-increment: s; position: relative; padding: 10px 0 10px 44px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
+  .steps li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: 10px; font: 600 13px var(--mono); color: var(--mint); }
+
+  footer { padding: 56px 0; color: var(--muted); font-size: 13px; background: #0B3A27; border-top: 1px solid var(--line); }
+  footer p { margin: 6px 0; } footer b { color: var(--text); } footer a { color: var(--text); }
+
+  @media (max-width: 900px) { .hero-grid, .dlgrid { grid-template-columns: 1fr; } .feats, .panes { grid-template-columns: 1fr 1fr; } .chain { grid-template-columns: 1fr 1fr; gap: 34px 18px; } .chain::before { display: none; } .receipt { transform: none; } }
+  @media (max-width: 680px) { nav .links { display: none; } .feats, .panes { grid-template-columns: 1fr; } .rdate { margin-left: 0; width: 100%; } section { padding: 72px 0; } .wrap { padding: 0 20px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .rc-line, .rc-pay { opacity: 1; } }
+</style>
+
+</head>
+<body>
+<nav id="nav"><div class="wrap">
+  <a class="brand" href="#"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14B8A6"/><stop offset=".55" stop-color="#3DDC97"/><stop offset="1" stop-color="#FCD34D"/></linearGradient><radialGradient id="gold" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".45" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></radialGradient><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E7490"/><stop offset="1" stop-color="#0F1B17"/></linearGradient></defs><clipPath id="r"><rect width="1024" height="1024" rx="224"/></clipPath><g clip-path="url(#r)"><rect width="1024" height="1024" fill="url(#sky)"/><circle cx="420" cy="470" r="210" fill="url(#gold)"/><circle cx="420" cy="470" r="168" fill="none" stroke="#B9770E" stroke-width="12.6" opacity=".55"/><text x="420" y="545.6" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="700" font-size="220.5" fill="#8A4F05">$</text><path d="M0 700 C 170 660, 340 740, 512 700 S 860 660, 1024 700 L1024 1024 L0 1024 Z" fill="url(#sea)"/><path d="M0 760 C 170 725, 340 800, 512 760 S 860 725, 1024 760" fill="none" stroke="#99F6E4" stroke-width="14" opacity=".55"/><path d="M120 820 C 260 795, 380 850, 512 820 S 780 795, 904 820" fill="none" stroke="#99F6E4" stroke-width="10" opacity=".35"/><path d="M455 805 Q 585 715 720 805 Z" fill="#FCD34D"/><g fill="#0F1B17" opacity="1" transform="translate(512 512) scale(.88) translate(-532 -512)"> <path d="M598 820 C 610 700, 640 590, 700 470 L 716 478 C 662 596, 634 704, 626 820 Z"/> <path d="M706 470 C 650 420, 560 410, 490 450 C 560 440, 625 450, 700 486 Z"/> <path d="M706 470 C 690 400, 640 350, 560 340 C 625 370, 665 410, 694 482 Z"/> <path d="M706 470 C 740 400, 800 370, 870 380 C 805 395, 760 430, 718 486 Z"/> <path d="M706 470 C 780 450, 850 480, 890 540 C 840 505, 780 490, 714 490 Z"/> <path d="M706 470 C 720 410, 710 360, 680 320 C 735 360, 745 420, 716 484 Z"/></g></g></svg>SplitFree</a>
+  <div class="right">
+    <div class="links"><a href="#funkcje">Features</a><a href="#jak">How it works</a><a href="#wersje">Versions</a><a href="dowody/">Tests and proofs</a><a href="#pobierz">Download</a><a href="https://github.com/DavIT-Futures/SplitFree">GitHub</a></div>
+    <div class="lang" aria-label="Language"><a href="../" onclick="try{localStorage.setItem('lang','pl')}catch(e){}">PL</a><span>EN</span></div>
+  </div>
+</div></nav>
+
+<header class="hero"><div class="grid-bg"></div><div class="wrap">
+  <div class="hero-grid">
+    <div>
+      <p class="kicker">Expense splitting · Android</p>
+      <h1>Who owes whom, <em>no</em> <s>subscription</s>.</h1>
+      <p class="lead">SplitFree adds up shared costs on trips, in a shared flat and for gifts. Note who paid and the app shows the shortest way to settle up. Free, no ads, no daily expense limit.</p>
+      <div class="cta"><a class="btn primary" href="https://github.com/DavIT-Futures/SplitFree/releases/latest/download/SplitFree.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Download APK</a><a class="btn ghost" href="#wersje">What's new in 1.2.2</a></div>
+      <ul class="facts"><li>v<b>1.2.2</b></li><li><b>0</b> ads</li><li><b>∞</b> expenses</li><li>offline</li><li>PL · EN</li><li>open source</li></ul>
+    </div>
+    <div class="receipt" aria-hidden="true">
+    <div class="rc-head"><b>Croatia 2027</b><span>4 people · PLN</span></div>
+    <div class="rc-line" style="--d:0.2s"><span>Stay, 3 nights<small>paid by You</small></span><b>1,440.00 PLN</b></div><div class="rc-line" style="--d:0.32s"><span>Fuel<small>paid by Ania</small></span><b>387.50 PLN</b></div><div class="rc-line" style="--d:0.44s"><span>Groceries<small>paid by Bartek</small></span><b>213.90 PLN</b></div><div class="rc-line" style="--d:0.56s"><span>Dinner<small>paid by Kasia</small></span><b>312.60 PLN</b></div>
+    <div class="rc-total"><span>Total</span><b>2,354.00 PLN</b></div>
+    <div class="rc-cut"></div>
+    <div class="rc-sub">How to settle up</div>
+    <div class="rc-pay" style="--d:1s"><span>Bartek <i>→</i> You</span><b>374.60 PLN</b></div><div class="rc-pay" style="--d:1.15s"><span>Kasia <i>→</i> You</span><b>275.90 PLN</b></div><div class="rc-pay" style="--d:1.3s"><span>Ania <i>→</i> You</span><b>201.00 PLN</b></div>
+  </div>
+  </div>
+</div></header>
+
+<section id="funkcje" class="alt"><div class="wrap">
+  <div class="label">Features</div>
+  <h2>What it does today</h2>
+  <p class="sub">Everything you need so that nobody has to do spreadsheet maths after the trip.</p>
+  <div class="feats"><div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.8"/><path d="M15.5 14.2A5.5 5.5 0 0121.5 20"/></svg><span>01</span></div><h3>Groups for everything</h3><p>A trip, a shared flat, a group gift. Every group has its own people and currency.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 12l6.4-6.4"/></svg><span>02</span></div><h3>Split to the cent</h3><p>Equally, by percent or by exact amounts. Rounding cents are spread fairly and the total always adds up.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg><span>03</span></div><h3>Who pays whom</h3><p>The proven minimum of transfers to get everybody to zero. Record a payment with one tap.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5a15 15 0 0120 0M5.5 12a10 10 0 0113 0M9 15.5a5 5 0 016 0"/><circle cx="12" cy="19" r="1"/><path d="M3 3l18 18"/></svg><span>04</span></div><h3>Works offline</h3><p>Your data lives on the phone. Add an expense in the mountains, on a boat or on a plane.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 01-.5-10A6 6 0 0118 9a4.5 4.5 0 01-1 9H7z"/></svg><span>05</span></div><h3>Shared groups in the cloud</h3><p>Sign in with a link from e-mail, no password. Everyone adds expenses on their own phone and the balances match on every phone, also after coming back from a place without signal.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg><span>06</span></div><h3>Invite by link or code</h3><p>Send a link or an 8-character code; a friend joins and picks who they are in the group. Only invited people can see the group.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9h9a9 9 0 11-9-9z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/></svg><span>07</span></div><h3>Edits, categories, shares</h3><p>Change any expense, split by shares too (2 nights and 1 night), and the category is suggested from the title. The group screen shows where the money went.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg><span>08</span></div><h3>Multiple currencies</h3><p>An expense in euro, forints or dollars in a group that counts in złoty. The rate is fetched for you: the current market rate for today’s expenses, the central-bank rate of that day for older ones (offline: the last saved one). Or type the rate from your bank statement. Balances and settling up in the group’s currency, to the cent.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1.2-1.7-2-3-2-1.9 0-3 1-3 2.3 0 3 6 1.6 6 4.5 0 1.4-1.3 2.4-3 2.4-1.5 0-2.7-.8-3.1-2M12 6v1.5M12 16.7v1.3"/></svg><span>09</span></div><h3>Free, no limits</h3><p>No ads, no daily expense limit, no paid &quot;Pro&quot; tier.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 4-3 7-6 8"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/></svg><span>10</span></div><h3>Polish and English</h3><p>Change the language and theme (light, dark, like the phone) in More.</p></div></div>
+  <h3 class="group">Coming next</h3>
+  <div class="feats"><div class="feat soon"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>coming</span></div><h3>Receipt photos</h3><p>A receipt photo on each expense, visible to the whole group.</p></div>
+<div class="feat soon"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg><span>coming</span></div><h3>Export and statistics</h3><p>CSV, PDF and charts: where the money went.</p></div></div>
+</div></section>
+
+<section id="jak"><div class="wrap">
+  <div class="label">How it works</div>
+  <h2>From receipt to zero</h2>
+  <p class="sub">Every amount is a whole number of cents, so nothing gets lost when splitting. A payment is just an expense "from A to B", so the same maths covers balances and settling up.</p>
+  <div class="chain">
+    <div class="node"><span class="k">01</span><h4>Group</h4><p>A name, a currency and people, including those without the app.</p></div>
+    <div class="node"><span class="k">02</span><h4>Expense</h4><p>What for, how much and who paid.</p></div>
+    <div class="node"><span class="k">03</span><h4>Split</h4><p>Between the people you pick; rounding cents spread fairly.</p></div>
+    <div class="node"><span class="k">04</span><h4>Balance</h4><p>Who is up and who is down.</p></div>
+    <div class="node"><span class="k">05</span><h4>Settle up</h4><p>The fewest transfers to zero and a payment in one tap.</p></div>
+  </div>
+  <div class="panes">
+    <div class="pane"><h4>Your data</h4><p class="note">Groups and expenses live on your phone (SQLite). Shared groups in the cloud (Supabase) are visible only to people who joined with the invite code.</p></div>
+    <div class="pane"><h4>Under the hood</h4><p class="note">Expo and React Native, TypeScript, Expo Router, SQLite, Jest tests for every cent. The same architecture as <a href="https://davit-futures.github.io/SafetyStop/">SafetyStop</a>.</p></div>
+    <div class="pane"><h4>Updates</h4><p class="note">Version <b>1.2.2</b> = APK 1.2.0 + background updates. A new APK is only needed for native changes.</p></div>
+  </div>
+</div></section>
+
+<section id="dowody" class="alt"><div class="wrap">
+  <div class="label">Tests and proofs</div>
+  <h2>It has to add up to the cent</h2>
+  <p class="sub">Mathematical proofs, tens of thousands of checked cases, before/after examples of simplified settling up and screenshots of the running app.</p>
+  <a class="btn primary" href="dowody/">See tests and proofs →</a>
+</div></section>
+
+<section id="wersje"><div class="wrap">
+  <div class="label">Versions</div>
+  <h2>Version history</h2>
+  <p class="sub">Every version with its features and commits. A "new APK" needs installing; a "background update" arrives by itself when the app starts.</p>
+  <div class="timeline"><article class="release" id="v1.2.2"><div class="dot"></div>
+    <div class="rhead"><h3>1.2.2</h3><span class="tag update">background update</span><span class="tag current">current</span><span class="rdate">19 December 2026</span></div>
+    <p class="rtitle">A clearer group header</p>
+    <ul class="rfeat"><li>The current group&#39;s header is now a solid band in the group&#39;s colour with dark bold text, just as contrasting in the light and dark theme</li><li>“Group” above the name, initials on a dark tile, a bigger name</li></ul>
+    <details><summary>27 commits</summary><ul class="commits"><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/352a630bdbe4298d52047f2298469f95a5254aa7"><code>352a630</code></a> <span class="when">2026-12-19 10:58</span> 1.2.2: A more contrasting group header </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/6ee9e23363d83ae802c9f3fb5db05442c3f7b7a8"><code>6ee9e23</code></a> <span class="when">2026-12-19 07:33</span> 1.2.1: Groups first in the bottom menu </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/5ee0d6c6fdb00dd4ee4d180fa348e920ccd8fc9d"><code>5ee0d6c</code></a> <span class="when">2026-12-19 07:10</span> 1.2.0: New app icon <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/18603e8b08aa2becf01fe78aea9aeee377d8e2f0"><code>18603e8</code></a> <span class="when">2026-12-19 07:09</span> 1.1.7: Groups tab and live sync <span class="tag cloud">cloud</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/b46a60618579d6df5f0f3ca2218154375b2762ed"><code>b46a606</code></a> <span class="when">2026-12-17 17:17</span> 1.1.6: Rename a group and a new header <span class="tag cloud">cloud</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/920ea3e8453e4a3adb0a1a311626ff5a67dfd793"><code>920ea3e</code></a> <span class="when">2026-12-17 15:58</span> 1.1.5: The app works on one group </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/748a01299195b49c884c0a6e5719b4723c9e0ea0"><code>748a012</code></a> <span class="when">2026-12-17 08:24</span> 1.1.4: Bottom menu everywhere and Activity </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/f8b2d386b2c9cdd89e5c0b1f3d22075fd61a4621"><code>f8b2d38</code></a> <span class="when">2026-12-17 08:07</span> 1.1.3: Buttons above the Android navigation bar </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/d3e5e85fb4d96d3a394748e65aa5c60105b71100"><code>d3e5e85</code></a> <span class="when">2026-12-17 08:03</span> Supabase: SplitFree sign-in e-mails (PL + EN), optional own SMTP </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/89172c1b526973d48ad967898520c364ddb13523"><code>89172c1</code></a> <span class="when">2026-12-17 07:45</span> 1.1.2: Current exchange rates </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/196cbe6bea58c56ade70b8e696faa06a3e85c70b"><code>196cbe6</code></a> <span class="when">2026-12-17 07:17</span> 1.1.1: Multiple currencies <span class="tag update">update</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/1312912a4df1921c66527c4d84b5162a23f7aa8d"><code>1312912</code></a> <span class="when">2026-12-17 06:42</span> 1.1.1: Expenses in other currencies </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/dda684bd21318d4383701003e5483beecb493931"><code>dda684b</code></a> <span class="when">2026-12-17 06:26</span> Release APK: refresh the notes of an existing release too </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/ff4b4c6b027b3abc8ec80da8098b87974835a81c"><code>ff4b4c6</code></a> <span class="when">2026-12-17 06:15</span> Polish and English everywhere: README.en.md, CHANGELOG.en.md, bilingual APK notes </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/f9b220d2018e54902080c6f17974df122aaa5505"><code>f9b220d</code></a> <span class="when">2026-12-17 04:35</span> 1.1.0: Smaller APK for the first install <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/25452fac9f42c20efceed091c18c453ea2b8a391"><code>25452fa</code></a> <span class="when">2026-12-17 04:35</span> 1.0.4: Updates while the app is open, smaller JS bundle <span class="tag update">update</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/fd74293e1c92f6770f8dd46c395ad2a2a443100c"><code>fd74293</code></a> <span class="when">2026-12-16 14:34</span> Make the expense edit test independent of share order </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/d42c02355676e470e42126495274eadacd4a7f6c"><code>d42c023</code></a> <span class="when">2026-12-16 14:30</span> 1.0.3: Edit expenses, categories, shares split, people <span class="tag update">update</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/2e1ee5a1688eb11e4782f8b230d5390cf5a6063f"><code>2e1ee5a</code></a> <span class="when">2026-12-16 13:53</span> Fix sync timestamp test without PostgreSQL (mock expo-sqlite for the whole file) <span class="tag update">update</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/614d3c64f99e417788fbefcc8337c9b73ad7a444"><code>614d3c6</code></a> <span class="when">2026-12-16 13:50</span> 1.0.2: Shared groups in the cloud <span class="tag update">update</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/33da3c9c40f412055bdf1ac28447b018d2e360ef"><code>33da3c9</code></a> <span class="when">2026-12-16 13:34</span> Fix project website URL: GitHub Pages path is case-sensitive (/SplitFree/) </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/bc237c5571210272180605a4fe0f3f103035a434"><code>bc237c5</code></a> <span class="when">2026-12-16 09:22</span> 1.0.1: Percent and exact splits, proven fewest transfers, tests and proofs page </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/18357c29ed5050274b9a311274da36521b0cf9cd"><code>18357c2</code></a> <span class="when">2026-12-16 08:55</span> 1.0.0: Version 1.0.0 and project website <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/cb25ecfb6dd541a95a7f30673f7ea28f9272c070"><code>cb25ecf</code></a> <span class="when">2026-12-16 07:36</span> Supabase: project config for the app <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/822f780724b43b7e4f2df721c41d5b896a26379a"><code>822f780</code></a> <span class="when">2026-12-16 07:35</span> Supabase cloud: schema and provisioning <span class="tag cloud">cloud</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/c182f935f7b665c7949e2e490b6274ac928ca4e3"><code>c182f93</code></a> <span class="when">2026-12-16 07:34</span> Link the EAS project in app.json <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/6e3e1b0c95b9f4ad32167bc59463906512f6d591"><code>6e3e1b0</code></a> <span class="when">2026-12-15 09:36</span> 0.1.0: App skeleton based on SafetyStop </li></ul></details>
+  </article>
+<article class="release" id="v1.2.1"><div class="dot"></div>
+    <div class="rhead"><h3>1.2.1</h3><span class="tag update">background update</span><span class="rdate">19 December 2026</span></div>
+    <p class="rtitle">Groups first in the menu</p>
+    <ul class="rfeat"><li>The Groups button is now the first one in the bottom menu, on the left</li></ul>
+    
+  </article>
+<article class="release" id="v1.2.0"><div class="dot"></div>
+    <div class="rhead"><h3>1.2.0</h3><span class="tag build">new APK · build 4</span><span class="rdate">19 December 2026</span></div>
+    <p class="rtitle">New app icon</p>
+    <ul class="rfeat"><li>New icon: a gold dollar coin as the sun over the sea and a palm tree, i.e. shared costs on holiday</li><li>The icon follows your phone&#39;s icon shape and, on Android 13+, its theme (themed icons)</li><li>Includes everything from 1.1.1–1.1.7</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.7"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.7</h3><span class="tag update">background update</span><span class="rdate">19 December 2026</span></div>
+    <p class="rtitle">Groups tab and live sync</p>
+    <ul class="rfeat"><li>New Groups button in the bottom menu: the group list, switching groups, a new group and joining with a code always one tap away</li><li>Constant sync: every change goes to the cloud right after it is saved, and friends&#39; changes in a shared group show up live, no refreshing</li><li>Also syncs every 10 seconds, when you come back to the app, and retries after the network drops</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.6"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.6</h3><span class="tag update">background update</span><span class="rdate">17 December 2026</span></div>
+    <p class="rtitle">Rename a group and a new header</p>
+    <ul class="rfeat"><li>The group&#39;s founder can rename it (pencil in the header); in a shared group everyone gets the new name, and the cloud makes sure nobody else can change it</li><li>New group header: a coloured tile with initials, the name in big letters and below it the number of people, the currency and whether the group is shared</li><li>Group tiles in the group list too</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.5"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.5</h3><span class="tag update">background update</span><span class="rdate">17 December 2026</span></div>
+    <p class="rtitle">The app works on one group</p>
+    <ul class="rfeat"><li>You pick a group first and the whole app then shows only that group; the choice is remembered, so the next start opens straight into your group</li><li>The group&#39;s name in big letters in the header; tap it to switch groups, create a new one or join with a code</li><li>Bottom menu for the group: Expenses, Balance (who owes whom, where the money went), People (names, invites) and More (account, language, theme)</li></ul>
+    
+  </article><details class="older"><summary>Older versions (10)</summary><article class="release" id="v1.1.4"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.4</h3><span class="tag update">background update</span><span class="rdate">17 December 2026</span></div>
+    <p class="rtitle">Bottom menu everywhere and Activity</p>
+    <ul class="rfeat"><li>The bottom menu with 4 buttons (Groups, Activity, Account, More) is visible on every screen, also inside a group and when adding an expense; it hides while you type on the keyboard</li><li>New Activity tab: the newest expenses and payments from all groups, tap one to open it</li><li>Account and sync has its own tab instead of an item in “More”</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.3"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.3</h3><span class="tag update">background update</span><span class="rdate">17 December 2026</span></div>
+    <p class="rtitle">Buttons above the Android navigation bar</p>
+    <ul class="rfeat"><li>Bottom buttons (e.g. “Save” on an expense, “+ Expense” in a group) and the ends of lists no longer hide under Android&#39;s 3-button navigation or the gesture bar</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.2"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.2</h3><span class="tag update">background update</span><span class="rdate">17 December 2026</span></div>
+    <p class="rtitle">Current exchange rates</p>
+    <ul class="rfeat"><li>An expense dated today gets the current market rate (Coinbase, a free API without a key), as of the moment you add it, with the time it was fetched</li><li>Older expenses still get the central-bank rate of their day (Frankfurter), and when the current rate is not available the app takes the latest central-bank rate</li><li>Still works offline (the last saved rate) and you can always type your own</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.1"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.1</h3><span class="tag update">background update</span><span class="rdate">17 December 2026</span></div>
+    <p class="rtitle">Multiple currencies</p>
+    <ul class="rfeat"><li>An expense in another currency than the group&#39;s: pick EUR, USD, HUF or type any code</li><li>The rate for the day of the expense is fetched for you (Frankfurter, central bank rates); offline the last saved rate is offered, and you can always type your own, e.g. from your bank statement</li><li>The expense stays in its own currency, while balances, “Where the money went” and settling up are in the group currency, to the cent and the same on every phone</li><li>A new proof on the “Tests and proofs” page: a three-currency example and 20,000 random conversions</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.0"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.0</h3><span class="tag build">new APK · build 3</span><span class="rdate">17 December 2026</span></div>
+    <p class="rtitle">Smaller APK</p>
+    <ul class="rfeat"><li>Smaller download on first install: only the icons in use, compressed code and libraries, unused classes and resources removed</li><li>Includes everything from 1.0.1–1.0.4</li></ul>
+    
+  </article>
+<article class="release" id="v1.0.4"><div class="dot"></div>
+    <div class="rhead"><h3>1.0.4</h3><span class="tag update">background update</span><span class="rdate">17 December 2026</span></div>
+    <p class="rtitle">Updates while you use the app</p>
+    <ul class="rfeat"><li>New versions download in the background also while the app is open (every 30 minutes and when you come back to it), and a bar at the top lets you restart into them</li><li>When a new APK is out, the bar at the top links to the download</li><li>Less data: the app loads one icon set instead of over a dozen, so the code is 1 MB smaller, and checking for updates when nothing is new is one small request</li></ul>
+    
+  </article>
+<article class="release" id="v1.0.3"><div class="dot"></div>
+    <div class="rhead"><h3>1.0.3</h3><span class="tag update">background update</span><span class="rdate">16 December 2026</span></div>
+    <p class="rtitle">Editing expenses, categories and shares</p>
+    <ul class="rfeat"><li>Tap an expense to change the amount, payer, split, date, category or note; the bin in the corner deletes it</li><li>Split by shares, e.g. 2 nights and 1 night</li><li>Categories with icons, suggested from the title (&quot;Fuel Orlen&quot; → Fuel), and a &quot;Where the money went&quot; summary on the group screen</li><li>Expense date (Today, Yesterday or any) and a note</li><li>People in a group: rename and add new ones, also in shared groups</li></ul>
+    
+  </article>
+<article class="release" id="v1.0.2"><div class="dot"></div>
+    <div class="rhead"><h3>1.0.2</h3><span class="tag update">background update</span><span class="rdate">16 December 2026</span></div>
+    <p class="rtitle">Shared groups in the cloud</p>
+    <ul class="rfeat"><li>Sign in with a link from e-mail, no password (More → Account and sync)</li><li>Share a group with the cloud icon and invite by link or an 8-character code; after joining you pick who you are in the group</li><li>Background sync: expenses, payments and deletions reach everyone in the group, and changes made offline wait on the phone until the network is back</li><li>Delete an expense by pressing and holding it in the list</li><li>A cloud group is visible only to people who joined it (checked by tests on a real database with two phones and a stranger)</li></ul>
+    
+  </article>
+<article class="release" id="v1.0.1"><div class="dot"></div>
+    <div class="rhead"><h3>1.0.1</h3><span class="tag update">background update</span><span class="rdate">16 December 2026</span></div>
+    <p class="rtitle">Percent and exact splits, fewest transfers</p>
+    <ul class="rfeat"><li>Split an expense equally, by percent or by exact amounts; the app makes sure the total adds up</li><li>Settling up with the proven minimum number of transfers, and how many it would take without simplifying</li><li>A &quot;Tests and proofs&quot; page with the maths, before/after examples and screenshots</li></ul>
+    
+  </article>
+<article class="release" id="v1.0.0"><div class="dot"></div>
+    <div class="rhead"><h3>1.0.0</h3><span class="tag build">new APK · build 2</span><span class="rdate">16 December 2026</span></div>
+    <p class="rtitle">First version</p>
+    <ul class="rfeat"><li>Groups with people and a currency</li><li>Expenses split equally between chosen people</li><li>Group balance and who should pay whom, record a payment with one tap</li><li>Works offline, data on the phone (SQLite)</li><li>Polish and English, light and dark theme</li><li>Project website with the version history and the APK link</li></ul>
+    
+  </article></details></div>
+</div></section>
+
+<section id="dev"><div class="wrap">
+  <div class="label">For developers</div>
+  <h2>The code is open</h2>
+  <div class="two">
+    <div><pre>git clone https://github.com/DavIT-Futures/SplitFree.git
+cd splitfree && npm install
+npx expo start
+npx jest   # tests</pre></div>
+    <div class="side"><p class="note" style="margin-top:0">A commit on <code>main</code> with a tag in its message runs GitHub Actions:</p>
+      <p class="note"><span class="tag build">[build]</span> new APK in Expo (EAS Build) and a GitHub release<br><span class="tag update">[update]</span> background update (EAS Update)<br><span class="tag cloud">[supabase]</span> cloud schema and settings</p></div>
+  </div>
+</div></section>
+
+<section id="pobierz"><div class="wrap">
+  <div class="label">Download</div>
+  <div class="dlgrid">
+    <div>
+      <h2>Install in a minute</h2>
+      <p class="note">Latest APK: version 1.2.0 (build 4) + background updates to 1.2.2. arm64 phones (practically every phone from recent years).</p>
+      <a class="btn primary" href="https://github.com/DavIT-Futures/SplitFree/releases/latest/download/SplitFree.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Download SplitFree.apk</a>
+    </div>
+    <div>
+      <ol class="steps"><li>Open this link on your phone and download the file.</li><li>Open the downloaded file and allow the browser to install apps from unknown sources.</li><li>When started, the app downloads the latest update by itself.</li><li>Create your first group and add the first expense.</li></ol>
+      <div class="side" style="margin-top:26px"><h4>iOS</h4><p class="note">The code also runs on iPhone, but installing needs an Apple Developer account (TestFlight). Android only for now.</p></div>
+      <div class="side"><h4>All versions</h4><p class="note">Older APKs are in the <a href="https://github.com/DavIT-Futures/SplitFree/releases">GitHub releases</a>.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <p><b>SplitFree</b> · free expense splitting · by <a href="https://davit.com.pl">DavIT Futures</a> · <a href="https://github.com/DavIT-Futures/SplitFree">github.com/DavIT-Futures/SplitFree</a></p>
+  <p>Page generated 2026-12-19 from a commit on <code>main</code>.</p>
+</div></footer>
+<script>
+  (function () { var nav = document.getElementById('nav'); function f() { nav.classList.toggle('solid', scrollY > 40); } addEventListener('scroll', f, { passive: true }); f(); })();
+</script>
+</body>
+</html>
