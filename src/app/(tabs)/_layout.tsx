@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 
 import { TABS } from '@/components/AppTabBar';
 import { GroupHeader } from '@/group/ui';
+import { tr } from '@/i18n';
 import { colors } from '@/theme';
 
 export default function TabsLayout() {
@@ -25,7 +26,8 @@ export default function TabsLayout() {
           key={t.name}
           name={t.name}
           options={{
-            title: t.title(),
+            title: t.name === 'groups' ? tr('Twoje grupy') : t.title(),
+            tabBarLabel: t.title(),
             // Group tabs: the group's own header (tile, big name, details; tap to switch groups).
             header: t.group ? () => <GroupHeader /> : undefined,
             tabBarIcon: ({ color, size }) => <Ionicons name={t.icon} color={color as string} size={size} />,

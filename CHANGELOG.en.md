@@ -8,6 +8,14 @@ Full history with commits: https://davit-futures.github.io/SplitFree/en/#wersje
 
 Numbering: `1.1.x` = APK build 1.1.0 + background updates (x), before that `1.0.x` on build 1.0.0. The first test APK was 0.1.0.
 
+## 1.1.7 — Groups tab and live sync
+
+_2026-12-19 · background update_
+
+- New Groups button in the bottom menu: the group list, switching groups, a new group and joining with a code always one tap away
+- Constant sync: every change goes to the cloud right after it is saved, and friends' changes in a shared group show up live, no refreshing
+- Also syncs every 10 seconds, when you come back to the app, and retries after the network drops
+
 ## 1.1.6 — Rename a group and a new header
 
 _2026-12-17 · background update_

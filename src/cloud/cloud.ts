@@ -137,25 +137,53 @@ export async function syncNow(): Promise<SyncResult> {
   return sync(supabaseRemote);
 }
 
+/** Tables whose changes on the server should reach this phone at once. */
+const LIVE_TABLES = ['groups', 'members', 'expenses', 'expense_shares'] as const;
+
 let started = false;
 /**
- * Background sync: right after a change on this phone (debounced), when the app
- * comes to the front, and every 30 seconds while it is open. Errors (no network)
- * are retried at the next occasion; changes wait safely in SQLite.
+ * Constant sync, after every action:
+ * - a change on this phone is sent right away (a short pause groups a burst of writes),
+ * - a change by someone else arrives live (Supabase Realtime pokes the app, which then pulls),
+ * - plus when the app comes to the front, every 10 seconds while it is open,
+ *   and a retry a few seconds after a failure (no network). Changes wait safely in SQLite.
  */
 export function startAutoSync(): void {
-  if (started || !cloud()) return;
+  const c = cloud();
+  if (started || !c) return;
   started = true;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let failures = 0;
   const soon = (ms: number) => {
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
-      syncNow().catch(() => {});
+      syncNow()
+        .then(() => (failures = 0))
+        .catch(() => {
+          failures++;
+          // 3 s, 6 s, 12 s … up to a minute while there is no network.
+          if (AppState.currentState === 'active') soon(Math.min(60_000, 3000 * 2 ** (failures - 1)));
+        });
     }, ms);
   };
-  onLocalChange(() => soon(1500));
-  AppState.addEventListener('change', (s) => s === 'active' && soon(200));
-  setInterval(() => AppState.currentState === 'active' && syncNow().catch(() => {}), 30_000);
-  soon(500);
+  onLocalChange(() => soon(250));
+  AppState.addEventListener('change', (s) => s === 'active' && soon(100));
+  setInterval(() => AppState.currentState === 'active' && !timer && soon(0), 10_000);
+
+  // Live changes from other people in shared groups (row-level security decides what this account hears).
+  let channel: ReturnType<SupabaseClient['channel']> | null = null;
+  let listeningAs: string | null = null;
+  const listen = (uid: string | null) => {
+    if (uid === listeningAs) return;
+    listeningAs = uid;
+    if (channel) c.removeChannel(channel).catch(() => {});
+    channel = null;
+    if (!uid) return;
+    channel = c.channel(`splitfree-sync-${uid}-${Date.now()}`);
+    for (const table of LIVE_TABLES) channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => soon(300));
+    channel.subscribe((status) => status === 'SUBSCRIBED' && soon(0));
+  };
+  c.auth.onAuthStateChange((_e, session) => listen(session?.user.id ?? null));
+  soon(300);
 }

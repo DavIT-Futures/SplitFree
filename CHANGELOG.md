@@ -8,6 +8,14 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x), wcześniej `1.0.x` na buildzie 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.1.7 — Zakładka Grupy i synchronizacja na żywo
+
+_2026-12-19 · aktualizacja w tle_
+
+- Nowy przycisk Grupy w dolnym menu: lista grup, zmiana grupy, nowa grupa i dołączanie kodem zawsze jednym dotknięciem
+- Synchronizacja ciągła: każda zmiana idzie do chmury od razu po zapisie, a zmiany znajomych we wspólnej grupie pojawiają się na żywo, bez odświeżania
+- Dodatkowo synchronizacja co 10 sekund, po powrocie do aplikacji i ponawianie po utracie sieci
+
 ## 1.1.6 — Zmiana nazwy grupy i nowy nagłówek
 
 _2026-12-17 · aktualizacja w tle_

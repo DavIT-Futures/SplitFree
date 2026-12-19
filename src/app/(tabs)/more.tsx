@@ -41,18 +41,6 @@ export default function MoreScreen() {
         </Card>
       </Pressable>
 
-      <SectionTitle>{tr('Grupy')}</SectionTitle>
-      <Pressable onPress={() => router.push('/groups')} accessibilityRole="button">
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Ionicons name="albums-outline" size={24} color={colors.accent} />
-          <View style={{ flex: 1 }}>
-            <Text style={s.text}>{tr('Twoje grupy')}</Text>
-            <Text style={s.muted}>{tr('Zmień grupę, załóż nową albo dołącz kodem')}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-        </Card>
-      </Pressable>
-
       <SectionTitle>{tr('Język')}</SectionTitle>
       <View style={s.chips}>
         {langs.map((l) => (

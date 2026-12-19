@@ -177,3 +177,17 @@ grant delete on public.expense_shares to authenticated;
 grant execute on function public.is_in_group(uuid), public.join_group(text) to authenticated;
 revoke all on public.profiles, public.groups, public.group_accounts, public.members, public.expenses, public.expense_shares from anon;
 revoke execute on function public.join_group(text) from anon, public;
+
+-- Live sync: the app listens to changes of these tables (Supabase Realtime,
+-- filtered by the read policies above) and pulls them at once. ---------------
+do $$
+declare t text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach t in array array['groups', 'members', 'expenses', 'expense_shares'] loop
+      if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+        execute format('alter publication supabase_realtime add table public.%I', t);
+      end if;
+    end loop;
+  end if;
+end $$;

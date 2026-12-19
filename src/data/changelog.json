@@ -1,6 +1,24 @@
 {
-  "current": "1.1.6",
+  "current": "1.1.7",
   "releases": [
+    {
+      "version": "1.1.7",
+      "date": "2026-12-19",
+      "kind": "update",
+      "title": "Zakładka Grupy i synchronizacja na żywo",
+      "features": [
+        "Nowy przycisk Grupy w dolnym menu: lista grup, zmiana grupy, nowa grupa i dołączanie kodem zawsze jednym dotknięciem",
+        "Synchronizacja ciągła: każda zmiana idzie do chmury od razu po zapisie, a zmiany znajomych we wspólnej grupie pojawiają się na żywo, bez odświeżania",
+        "Dodatkowo synchronizacja co 10 sekund, po powrocie do aplikacji i ponawianie po utracie sieci"
+      ],
+      "title_en": "Groups tab and live sync",
+      "features_en": [
+        "New Groups button in the bottom menu: the group list, switching groups, a new group and joining with a code always one tap away",
+        "Constant sync: every change goes to the cloud right after it is saved, and friends' changes in a shared group show up live, no refreshing",
+        "Also syncs every 10 seconds, when you come back to the app, and retries after the network drops"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.6",
       "date": "2026-12-17",
