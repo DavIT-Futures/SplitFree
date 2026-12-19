@@ -1,6 +1,20 @@
 {
-  "current": "1.2.0",
+  "current": "1.2.1",
   "releases": [
+    {
+      "version": "1.2.1",
+      "date": "2026-12-19",
+      "kind": "update",
+      "title": "Grupy na początku menu",
+      "features": [
+        "Przycisk Grupy jest teraz pierwszy w dolnym menu, po lewej"
+      ],
+      "title_en": "Groups first in the menu",
+      "features_en": [
+        "The Groups button is now the first one in the bottom menu, on the left"
+      ],
+      "commits": []
+    },
     {
       "version": "1.2.0",
       "date": "2026-12-19",

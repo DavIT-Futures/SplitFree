@@ -6,6 +6,9 @@ import { GroupHeader } from '@/group/ui';
 import { tr } from '@/i18n';
 import { colors } from '@/theme';
 
+/** Groups is the first tab, but the app still opens on the current group's expenses. */
+export const unstable_settings = { initialRouteName: 'index' };
+
 export default function TabsLayout() {
   return (
     <Tabs

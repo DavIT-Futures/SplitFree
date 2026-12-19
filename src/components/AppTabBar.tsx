@@ -11,10 +11,10 @@ export type TabName = 'index' | 'balance' | 'people' | 'groups' | 'more';
 
 /** The main tabs, shared by the real tab bar and the copy under every other screen. The first three show the current group. */
 export const TABS: { name: TabName; href: '/' | '/balance' | '/people' | '/groups' | '/more'; title: () => string; icon: keyof typeof Ionicons.glyphMap; group: boolean }[] = [
+  { name: 'groups', href: '/groups', title: () => tr('Grupy'), icon: 'albums-outline', group: false },
   { name: 'index', href: '/', title: () => tr('Wydatki'), icon: 'receipt-outline', group: true },
   { name: 'balance', href: '/balance', title: () => tr('Saldo'), icon: 'swap-horizontal-outline', group: true },
   { name: 'people', href: '/people', title: () => tr('Osoby'), icon: 'people-outline', group: true },
-  { name: 'groups', href: '/groups', title: () => tr('Grupy'), icon: 'albums-outline', group: false },
   { name: 'more', href: '/more', title: () => tr('Więcej'), icon: 'ellipsis-horizontal', group: false },
 ];
 

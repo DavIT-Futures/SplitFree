@@ -6,7 +6,21 @@
 
 Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
-Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x), wcześniej `1.0.x` na buildzie 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
+Numeracja: `1.2.x` = build APK 1.2.0 + aktualizacje w tle (x), wcześniej `1.1.x` na buildzie 1.1.0 i `1.0.x` na 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
+
+## 1.2.1 — Grupy na początku menu
+
+_2026-12-19 · aktualizacja w tle_
+
+- Przycisk Grupy jest teraz pierwszy w dolnym menu, po lewej
+
+## 1.2.0 — Nowa ikona aplikacji
+
+_2026-12-19 · nowy APK (build 4)_
+
+- Nowa ikona: złota moneta z dolarem jako słońce nad morzem i palma, czyli wspólne wydatki na wakacjach
+- Ikona dopasowuje się do kształtu ikon w telefonie, a w Androidzie 13+ także do motywu (ikony tematyczne)
+- Zawiera wszystko z wersji 1.1.1–1.1.7
 
 ## 1.1.7 — Zakładka Grupy i synchronizacja na żywo
 
