@@ -1,4 +1,4 @@
-import { balances, settleUp, type Entry } from '@/money/balance';
+import { balances, pairwiseDebts, settleUp, type Entry } from '@/money/balance';
 import { splitEqual } from '@/money/split';
 
 const expense = (paidBy: string, amount: number, between: string[]): Entry => ({ paidBy, amount, shares: splitEqual(amount, between) });
@@ -49,5 +49,27 @@ describe('settleUp', () => {
       }
       for (const v of b.values()) expect(v).toBe(0);
     }
+  });
+});
+
+describe('pairwiseDebts', () => {
+  it('nets reciprocal debts while ignoring self-shares and zero amounts', () => {
+    const entries: Entry[] = [
+      {
+        paidBy: 'a',
+        amount: 150,
+        shares: [
+          { memberId: 'a', amount: 50 },
+          { memberId: 'b', amount: 100 },
+          { memberId: 'c', amount: 0 },
+        ],
+      },
+      {
+        paidBy: 'b',
+        amount: 40,
+        shares: [{ memberId: 'a', amount: 40 }],
+      },
+    ];
+    expect(pairwiseDebts(entries)).toEqual([{ from: 'b', to: 'a', amount: 60 }]);
   });
 });
