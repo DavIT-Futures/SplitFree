@@ -21,4 +21,11 @@ describe('formatting', () => {
     expect(formatNumber(-5, 'pl')).toBe('-0,05');
     expect(formatAmount(1000, 'PLN')).toBe('10,00 PLN');
   });
+
+  it('handles zero, trailing decimal separator, unsafe integers, and English currency formatting', () => {
+    expect(parseAmount('0')).toBe(0);
+    expect(parseAmount('12.')).toBe(1200);
+    expect(parseAmount('9999999999999999')).toBeNull();
+    expect(formatAmount(-123456, 'USD', 'en')).toBe('-1,234.56\u00a0USD');
+  });
 });
