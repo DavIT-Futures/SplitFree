@@ -8,7 +8,7 @@
  *   node scripts/build_site.mjs [outDir]
  */
 import { execSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { copyShots, proofsPage } from './site_proofs.mjs';
@@ -81,12 +81,6 @@ function page(lang) {
     const [y, m, d] = iso.split('-').map(Number);
     return `${d} ${MONTHS[lang][m - 1]} ${y}`;
   };
-  const money = (minor, cur = 'PLN') => {
-    const s = (Math.abs(minor) / 100).toFixed(2);
-    const [w, f] = s.split('.');
-    const whole = w.replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'pl' ? ' ' : ',');
-    return `${minor < 0 ? '−' : ''}${whole}${lang === 'pl' ? ',' : '.'}${f} ${cur}`;
-  };
   const tagLabel = (subject) => {
     const tags = [];
     if (subject.includes('[build]')) tags.push('<span class="tag build">build APK</span>');
@@ -130,35 +124,15 @@ function page(lang) {
   const cards = (list, soon) =>
     list.map(([k, t, d], i) => `<div class="feat${soon ? ' soon' : ''}"><div class="fi">${icon(k)}<span>${soon ? T('w drodze', 'coming') : String(i + 1).padStart(2, '0')}</span></div><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('\n');
 
-  // ---- Hero receipt: a real split, computed here ---------------------------
-  const people = [T('Ty', 'You'), 'Ania', 'Bartek', 'Kasia'];
-  const items = [
-    [T('Nocleg, 3 noce', 'Stay, 3 nights'), 0, 144000],
-    [T('Paliwo', 'Fuel'), 1, 38750],
-    [T('Zakupy', 'Groceries'), 2, 21390],
-    [T('Kolacja', 'Dinner'), 3, 31260],
+  // ---- Screenshots at the top (scripts/app_screenshots_home.cjs) -----------
+  const SCREENS = [
+    ['groups', T('Twoje grupy', 'Your groups'), T('Lista grup z saldem w każdej: Chorwacja, Mieszkanie, Prezent dla Oli i Narty w Alpach.', 'The list of groups with your balance in each: Croatia, Shared flat, Gift for Olivia and Skiing in the Alps.')],
+    ['expenses', T('Wspólne wydatki', 'Shared expenses'), T('Wydatki grupy Chorwacja: kto płacił, ile i w jakiej walucie.', 'Expenses of the Croatia group: who paid, how much and in which currency.')],
+    ['new', T('Podział i waluty', 'Splits and currencies'), T('Nowy wydatek w euro, przeliczony po bieżącym kursie i podzielony po równo na cztery osoby.', 'A new expense in euro, converted at the current rate and split equally between four people.')],
+    ['balance', T('Kto komu ile', 'Who pays whom'), T('Saldo każdej osoby, najkrótsza lista przelewów i podział wydatków na kategorie.', 'Everyone’s balance, the shortest list of transfers and spending by category.')],
   ];
-  const total = items.reduce((a, [, , v]) => a + v, 0);
-  const each = Math.floor(total / people.length);
-  const bal = people.map((_, i) => items.filter(([, p]) => p === i).reduce((a, [, , v]) => a + v, 0) - each - (i < total % people.length ? 1 : 0));
-  const debt = bal.map((v, i) => ({ i, v }));
-  const transfers = [];
-  for (;;) {
-    const d = debt.filter((x) => x.v < 0).sort((a, b) => a.v - b.v)[0];
-    const c = debt.filter((x) => x.v > 0).sort((a, b) => b.v - a.v)[0];
-    if (!d || !c) break;
-    const amt = Math.min(-d.v, c.v);
-    transfers.push([d.i, c.i, amt]);
-    d.v += amt;
-    c.v -= amt;
-  }
-  const receipt = `<div class="receipt" aria-hidden="true">
-    <div class="rc-head"><b>${T('Chorwacja 2027', 'Croatia 2027')}</b><span>4 ${T('osoby', 'people')} · PLN</span></div>
-    ${items.map(([t, p, v], i) => `<div class="rc-line" style="--d:${i * 0.12 + 0.2}s"><span>${esc(t)}<small>${T('płacił(a)', 'paid by')} ${esc(people[p])}</small></span><b>${money(v)}</b></div>`).join('')}
-    <div class="rc-total"><span>${T('Razem', 'Total')}</span><b>${money(total)}</b></div>
-    <div class="rc-cut"></div>
-    <div class="rc-sub">${T('Jak się rozliczyć', 'How to settle up')}</div>
-    ${transfers.map(([f, t, v], i) => `<div class="rc-pay" style="--d:${i * 0.15 + 1}s"><span>${esc(people[f])} <i>→</i> ${esc(people[t])}</span><b>${money(v)}</b></div>`).join('')}
+  const screens = `<div class="shots" role="group" tabindex="0" aria-label="${T('Zrzuty ekranu aplikacji', 'App screenshots')}">
+    ${SCREENS.map(([k, title, alt]) => `<figure><img src="${base}img/${lang}-${k}.webp" width="640" height="1385" alt="${esc(alt)}" decoding="async"><figcaption>${esc(title)}</figcaption></figure>`).join('\n    ')}
   </div>`;
 
   // ---- Versions ------------------------------------------------------------
@@ -205,7 +179,7 @@ function page(lang) {
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root { --bg:#0F1B17; --bg2:#13231D; --panel:#16261F; --text:#EEF7F2; --soft:rgba(232,245,238,.78); --muted:rgba(214,236,224,.55); --line:rgba(255,255,255,.12);
-    --mint:#3DDC97; --ink:#06261A; --coral:#FF7A6B; --paper:#F6F1E7; --paperInk:#1C2A24;
+    --mint:#3DDC97; --ink:#06261A; --coral:#FF7A6B;
     --display:'Bricolage Grotesque', Georgia, serif; --mono:'JetBrains Mono', ui-monospace, monospace; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; background: var(--bg); }
@@ -226,39 +200,29 @@ function page(lang) {
   .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font: 600 12px var(--mono); }
   .lang a, .lang span { padding: 5px 10px; color: var(--soft); text-decoration: none; } .lang span { background: var(--text); color: var(--bg); }
 
-  header.hero { position: relative; overflow: hidden; padding: 132px 0 88px;
+  header.hero { position: relative; overflow: hidden; padding: 104px 0 72px;
     background: radial-gradient(900px 500px at 85% 10%, rgba(61,220,151,.16), transparent 60%), radial-gradient(700px 400px at 0% 100%, rgba(255,122,107,.08), transparent 60%), var(--bg); }
   .grid-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 48px 48px; opacity: .35; -webkit-mask: radial-gradient(ellipse at 70% 30%, #000, transparent 70%); mask: radial-gradient(ellipse at 70% 30%, #000, transparent 70%); }
-  .hero-grid { display: grid; grid-template-columns: 1.25fr .95fr; gap: 56px; align-items: center; position: relative; }
+  .hero-top { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-areas: 'title text' 'shots shots'; gap: 40px 56px; align-items: end; position: relative; }
+  .hero-title { grid-area: title; } .hero-text { grid-area: text; min-width: 0; } .shots { grid-area: shots; }
+  .shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; min-width: 0; }
+  .shots figure { margin: 0; }
+  .shots img { display: block; width: 100%; height: auto; border-radius: 30px; border: 6px solid #24362E; background: var(--panel); box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 30px 60px -30px rgba(0,0,0,.9); }
+  .shots figcaption { margin-top: 14px; text-align: center; font: 600 16px var(--display); color: var(--soft); }
   .kicker { font: 600 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mint); margin: 0 0 18px; display: flex; gap: 10px; align-items: center; }
   .kicker::before { content: ''; width: 28px; height: 2px; background: var(--mint); }
-  .hero h1 { font: 800 clamp(44px, 7.2vw, 86px)/.95 var(--display); letter-spacing: -.035em; margin: 0 0 22px; text-wrap: balance; }
+  .hero h1 { font: 800 clamp(40px, 5.4vw, 64px)/.98 var(--display); letter-spacing: -.035em; margin: 0; text-wrap: balance; }
   .hero h1 em { font-style: normal; color: var(--mint); }
   .hero h1 s { text-decoration-color: var(--coral); text-decoration-thickness: .08em; color: var(--muted); }
-  .lead { font-size: clamp(17px, 2vw, 20px); color: var(--soft); max-width: 600px; margin: 0 0 30px; }
+  .lead { font-size: 17px; line-height: 1.5; color: var(--soft); max-width: 600px; margin: 0 0 20px; }
   .cta { display: flex; gap: 12px; flex-wrap: wrap; }
   .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 14px; font-weight: 600; font-size: 15px; text-decoration: none; transition: transform .15s; }
   .btn:hover { transform: translateY(-2px); }
   .btn.primary { background: var(--mint); color: var(--ink); box-shadow: 0 10px 30px -10px rgba(61,220,151,.7); }
   .btn.ghost { color: var(--text); border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.04); }
   .btn svg { width: 18px; height: 18px; }
-  .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 34px 0 0; padding: 0; list-style: none; font: 13px var(--mono); color: var(--soft); }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 20px 0 0; padding: 0; list-style: none; font: 13px var(--mono); color: var(--soft); }
   .facts b { color: var(--text); font-weight: 800; }
-
-  .receipt { justify-self: center; width: min(380px, 100%); background: var(--paper); color: var(--paperInk); padding: 26px 26px 30px; font: 14px/1.4 var(--mono); transform: rotate(2deg); box-shadow: 0 40px 70px -30px rgba(0,0,0,.8);
-    -webkit-mask: radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 0 100% / 18px 100% repeat-x, linear-gradient(#000, #000) top / 100% calc(100% - 7px) no-repeat;
-    mask: radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 0 100% / 18px 100% repeat-x, linear-gradient(#000, #000) top / 100% calc(100% - 7px) no-repeat; }
-  .rc-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px; margin-bottom: 8px; border-bottom: 2px solid var(--paperInk); }
-  .rc-head b { font: 800 20px var(--display); letter-spacing: -.01em; } .rc-head span { font-size: 11px; opacity: .6; }
-  .rc-line, .rc-pay, .rc-total { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; }
-  .rc-line { border-bottom: 1px dashed rgba(28,42,36,.25); opacity: 0; animation: in .5s var(--d) forwards; }
-  .rc-line small { display: block; font-size: 10.5px; opacity: .55; }
-  .rc-total { font-weight: 800; font-size: 16px; padding-top: 10px; }
-  .rc-cut { margin: 12px -26px; border-top: 2px dashed rgba(28,42,36,.4); position: relative; }
-  .rc-cut::before { content: '✂'; position: absolute; left: 14px; top: -12px; font-size: 16px; background: var(--paper); padding: 0 4px; }
-  .rc-sub { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .6; margin-bottom: 4px; }
-  .rc-pay { font-weight: 600; opacity: 0; animation: in .5s var(--d) forwards; } .rc-pay i { font-style: normal; color: #12985F; } .rc-pay b { color: #12985F; }
-  @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
   section { position: relative; padding: 96px 0; }
   section.alt { background: var(--bg2); }
@@ -311,9 +275,12 @@ function page(lang) {
   footer { padding: 56px 0; color: var(--muted); font-size: 13px; background: #0B3A27; border-top: 1px solid var(--line); }
   footer p { margin: 6px 0; } footer b { color: var(--text); } footer a { color: var(--text); }
 
-  @media (max-width: 900px) { .hero-grid, .dlgrid { grid-template-columns: 1fr; } .feats, .panes { grid-template-columns: 1fr 1fr; } .chain { grid-template-columns: 1fr 1fr; gap: 34px 18px; } .chain::before { display: none; } .receipt { transform: none; } }
-  @media (max-width: 680px) { nav .links { display: none; } .feats, .panes { grid-template-columns: 1fr; } .rdate { margin-left: 0; width: 100%; } section { padding: 72px 0; } .wrap { padding: 0 20px; } }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .rc-line, .rc-pay { opacity: 1; } }
+  @media (max-width: 900px) { .hero-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'shots' 'text'; gap: 28px; }
+    .shots { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -28px; padding: 2px 28px 8px; scroll-padding: 0 28px; }
+    .shots::-webkit-scrollbar { display: none; } .shots figure { flex: 0 0 min(240px, 64vw); scroll-snap-align: start; }
+    .dlgrid { grid-template-columns: 1fr; } .feats, .panes { grid-template-columns: 1fr 1fr; } .chain { grid-template-columns: 1fr 1fr; gap: 34px 18px; } .chain::before { display: none; } }
+  @media (max-width: 680px) { header.hero { padding-top: 88px; } .shots { margin: 0 -20px; padding: 2px 20px 8px; scroll-padding: 0 20px; } nav .links { display: none; } .feats, .panes { grid-template-columns: 1fr; } .rdate { margin-left: 0; width: 100%; } section { padding: 72px 0; } .wrap { padding: 0 20px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(!l&&!/^pl/i.test(navigator.language||'')))location.replace('en/'+location.hash)}catch(e){}</script>` : ''}
 </head>
@@ -327,15 +294,17 @@ ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(
 </div></nav>
 
 <header class="hero"><div class="grid-bg"></div><div class="wrap">
-  <div class="hero-grid">
-    <div>
+  <div class="hero-top">
+    <div class="hero-title">
       <p class="kicker">${T('Podział wydatków · Android', 'Expense splitting · Android')}</p>
       <h1>${T('Kto komu ile, <em>bez</em> <s>abonamentu</s>.', 'Who owes whom, <em>no</em> <s>subscription</s>.')}</h1>
+    </div>
+    ${screens}
+    <div class="hero-text">
       <p class="lead">${T('SplitFree liczy wspólne wydatki na wyjeździe, w mieszkaniu i przy prezentach. Dopisujesz, kto zapłacił, a aplikacja pokazuje najkrótszą drogę do rozliczenia. Za darmo, bez reklam, bez limitu wydatków dziennie.', 'SplitFree adds up shared costs on trips, in a shared flat and for gifts. Note who paid and the app shows the shortest way to settle up. Free, no ads, no daily expense limit.')}</p>
       <div class="cta"><a class="btn primary" href="${APK}">${dl}${T('Pobierz APK', 'Download APK')}</a><a class="btn ghost" href="#wersje">${T('Co nowego w', "What's new in")} ${esc(changelog.current)}</a></div>
       <ul class="facts"><li>v<b>${esc(changelog.current)}</b></li><li><b>0</b> ${T('reklam', 'ads')}</li><li><b>∞</b> ${T('wydatków', 'expenses')}</li><li>offline</li><li>PL · EN</li><li>open source</li></ul>
     </div>
-    ${receipt}
   </div>
 </div></header>
 
@@ -483,6 +452,7 @@ const pl = page('pl');
 const en = page('en');
 writeFileSync(join(OUT, 'index.html'), pl);
 writeFileSync(join(OUT, 'en', 'index.html'), en);
+cpSync('site-assets/home', join(OUT, 'img'), { recursive: true });
 const shots = copyShots(OUT);
 mkdirSync(join(OUT, 'dowody'), { recursive: true });
 mkdirSync(join(OUT, 'en', 'dowody'), { recursive: true });
