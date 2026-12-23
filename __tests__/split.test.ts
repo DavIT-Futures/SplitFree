@@ -1,4 +1,4 @@
-import { checkExact, splitEqual, splitWeighted } from '@/money/split';
+import { checkExact, checkPercent, equalPercents, parsePercent, splitEqual, splitPercent, splitWeighted } from '@/money/split';
 
 const sum = (xs: { amount: number }[]) => xs.reduce((a, x) => a + x.amount, 0);
 
@@ -75,5 +75,29 @@ describe('inferSplit (editing a saved expense)', () => {
     expect(inferSplit(300, w(300, [{ memberId: 'a', weight: 2 }, { memberId: 'b', weight: 1 }]), ['a', 'b'])).toEqual({ mode: 'exact' });
     // Same people but the extra grosz on someone else than splitEqual would put it.
     expect(inferSplit(100, [{ memberId: 'a', amount: 33 }, { memberId: 'b', amount: 34 }, { memberId: 'c', amount: 33 }], ['a', 'b', 'c'])).toEqual({ mode: 'exact' });
+  });
+});
+
+describe('percent splitting', () => {
+  it('parses, validates, and distributes equal and invalid percent totals', () => {
+    expect(parsePercent('33,33%')).toBe(3333);
+    expect(parsePercent('100')).toBe(10000);
+    expect(parsePercent('100.01')).toBeNull();
+    expect(parsePercent('abc')).toBeNull();
+
+    const thirds = equalPercents(['a', 'b', 'c']);
+    expect(thirds).toEqual([
+      { memberId: 'a', percent: 3334 },
+      { memberId: 'b', percent: 3333 },
+      { memberId: 'c', percent: 3333 },
+    ]);
+    expect(checkPercent(thirds)).toEqual({ ok: true, difference: 0 });
+    expect(checkPercent([{ memberId: 'a', percent: 6000 }])).toEqual({ ok: false, difference: 4000 });
+    expect(splitPercent(100, thirds)).toEqual([
+      { memberId: 'a', amount: 34 },
+      { memberId: 'b', amount: 33 },
+      { memberId: 'c', amount: 33 },
+    ]);
+    expect(splitPercent(100, [{ memberId: 'a', percent: 6000 }])).toEqual([]);
   });
 });
