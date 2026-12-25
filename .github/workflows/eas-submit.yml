@@ -1,0 +1,98 @@
+# Sends the newest AAB (EAS build, profile "production") to Google Play,
+# to the internal testing track, with EAS Submit. Going to production stays a
+# decision made by hand in Play Console.
+# Runs after every production build ("EAS build"), or by hand:
+# Actions → "Google Play" → Run workflow.
+#
+# Needs the repository secrets EXPO_TOKEN and GOOGLE_PLAY_SERVICE_ACCOUNT_KEY: the
+# whole JSON key of a Google service account invited in Play Console
+# (https://expo.fyi/creating-google-service-account).
+#
+# status: Google accepts only "draft" until the app is published for the first
+# time (the release is then rolled out by hand in Play Console). After that,
+# change the two defaults below to "completed": testers get each build at once.
+name: Google Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      status:
+        description: Release status (draft until the app is first published)
+        type: choice
+        options: [draft, completed]
+        default: draft
+  workflow_call:
+    inputs:
+      status:
+        type: string
+        default: draft
+    secrets:
+      EXPO_TOKEN:
+        required: true
+      GOOGLE_PLAY_SERVICE_ACCOUNT_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: google-play
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # The key goes next to the repository, not into it (path in eas.json).
+      - name: Google service account key
+        env:
+          KEY: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Add the GOOGLE_PLAY_SERVICE_ACCOUNT_KEY secret: Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          (umask 077; printf '%s' "$KEY" > ../play-service-account.json)
+          node -e '
+            let k = {};
+            try { k = JSON.parse(require("fs").readFileSync("../play-service-account.json", "utf8")); } catch {}
+            if (k.type !== "service_account" || !k.client_email || !k.private_key) {
+              console.log("::error::GOOGLE_PLAY_SERVICE_ACCOUNT_KEY is not a service account key: paste the whole JSON file.");
+              process.exit(1);
+            }
+          '
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # eas reads app.json, which loads the config plugins from node_modules.
+      - run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Find the newest AAB
+        run: |
+          eas build:list --platform android --status finished --build-profile production --limit 1 --json --non-interactive > builds.json
+          node -e '
+            const [b] = require("./builds.json");
+            if (!b) { console.log("::error::No finished production build: run EAS build with the production profile first."); process.exit(1); }
+            require("fs").appendFileSync(process.env.GITHUB_ENV, `BUILD_ID=${b.id}\n`);
+            console.log(`SplitFree ${b.appVersion} (versionCode ${b.appBuildVersion}), build ${b.id}`);
+          '
+
+      - name: Send to Google Play
+        env:
+          STATUS: ${{ inputs.status }}
+        run: eas submit --platform android --profile "$STATUS" --id "$BUILD_ID" --non-interactive --wait
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ../play-service-account.json

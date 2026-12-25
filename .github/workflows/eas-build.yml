@@ -98,3 +98,29 @@ jobs:
       called: true
     secrets:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+  # Android production builds (AAB) go to Google Play, internal testing track.
+  # Skipped until the key is there, so that a build alone stays green.
+  play-key:
+    needs: build
+    if: inputs.platform == 'android' && inputs.profile == 'production'
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.key.outputs.present }}
+    steps:
+      - id: key
+        env:
+          KEY: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::No GOOGLE_PLAY_SERVICE_ACCOUNT_KEY secret: the AAB was not sent to Google Play."; fi
+
+  play:
+    needs: play-key
+    if: needs.play-key.outputs.present == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/eas-submit.yml
+    secrets:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      GOOGLE_PLAY_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_KEY }}

@@ -28,5 +28,21 @@
       },
       "channel": "production"
     }
+  },
+  "submit": {
+    "draft": {
+      "android": {
+        "serviceAccountKeyPath": "../play-service-account.json",
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    },
+    "completed": {
+      "android": {
+        "serviceAccountKeyPath": "../play-service-account.json",
+        "track": "internal",
+        "releaseStatus": "completed"
+      }
+    }
   }
 }

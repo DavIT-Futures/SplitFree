@@ -97,6 +97,7 @@ node scripts/changelog_md.mjs --check   # CHANGELOG.md + CHANGELOG.en.md from sr
 ### Google Play
 
 - AAB file for the store: *Actions → EAS build → Run workflow*, platform `android`, profile `production`. Raise `versionCode` in `app.json` before every further build.
+- Sending to the store: the "Google Play" workflow puts the newest AAB on the internal testing track, by itself after every `production` build or by hand. It needs the `GOOGLE_PLAY_SERVICE_ACCOUNT_KEY` secret (the whole JSON file of a [Google service account](https://expo.fyi/creating-google-service-account)). Until the app is first published, releases have the status `draft`. Moving them to production is done by hand in Play Console.
 - EAS Update channels: `preview` = APK from the website, `production` = Google Play. The "EAS update" workflow publishes to both. Only the website APK offers a newer APK (`offersApk` in `src/updates.ts`), because Google Play forbids apps to install themselves from outside the store.
 - Account for Google's reviewers: `play.review@davit.com.pl`, the only one with a password. The password is in the `PLAY_REVIEW_PASSWORD` secret; the "Supabase" workflow creates the account and checks every 3 days that it exists.
 - Store graphics are in `store/google-play/` (`scripts/store_graphics.cjs`).
