@@ -1,21 +1,20 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, Text, View } from 'react-native';
 
-import { cloud, deleteAccount, openGoogleLogin, REVIEW_EMAIL, sendLoginLink, signInForReview, signOut, syncNow, useGoogleLogin, useSession } from '@/cloud/cloud';
+import { cloud, deleteAccount, REVIEW_EMAIL, sendLoginLink, signInForReview, signOut, syncNow, useSession } from '@/cloud/cloud';
 import { Button, Card, Field, s, SectionTitle } from '@/components/ui';
 import { getMeta, pendingChanges } from '@/db/database';
 import { useDataVersion } from '@/db/store';
 import { lang, tr } from '@/i18n';
-import { colors, radius, space } from '@/theme';
+import { colors } from '@/theme';
 import { PRIVACY_URL } from '@/version';
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB') : tr('jeszcze nigdy'));
 
-/** Account and cloud sync: sign in with Google or a link from e-mail, sync status, sign out, delete the account. */
+/** Account and cloud sync: sign in with a link from e-mail, sync status, sign out, delete the account. */
 export default function AccountScreen() {
   const { session, ready } = useSession();
-  const google = useGoogleLogin();
   const version = useDataVersion();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,19 +44,6 @@ export default function AccountScreen() {
         await sendLoginLink(email);
         setSent(true);
       }
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function googlePressed() {
-    setBusy(true);
-    setError(null);
-    setDeleted(false);
-    try {
-      await openGoogleLogin();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -154,25 +140,11 @@ export default function AccountScreen() {
             </Card>
           )}
           <Text style={[s.text, { marginBottom: 16 }]}>
-            {tr('Zaloguj się, żeby dzielić grupy ze znajomymi: każdy dopisuje wydatki u siebie, a salda zgadzają się na wszystkich telefonach.')}
+            {tr('Zaloguj się, żeby dzielić grupy ze znajomymi: każdy dopisuje wydatki u siebie, a salda zgadzają się na wszystkich telefonach. Bez hasła: dostaniesz link na e-mail.')}
           </Text>
-          {google && (
-            <>
-              <Pressable onPress={googlePressed} disabled={busy} style={({ pressed }) => [g.button, (pressed || busy) && { opacity: 0.6 }]} accessibilityRole="button">
-                <Image source={require('../../assets/images/google-g.png')} style={g.logo} />
-                <Text style={g.text}>{tr('Zaloguj się przez Google')}</Text>
-              </Pressable>
-              <View style={g.or}>
-                <View style={g.line} />
-                <Text style={s.muted}>{tr('albo bez konta Google')}</Text>
-                <View style={g.line} />
-              </View>
-            </>
-          )}
           <Field label={tr('E-mail')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="ty@example.com" />
           {review && <Field label={tr('Hasło')} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />}
-          {!review && <Text style={s.muted}>{tr('Bez hasła: dostaniesz link na e-mail.')}</Text>}
-          <Button title={review ? tr('Zaloguj się') : busy ? tr('Wysyłam…') : tr('Wyślij link logowania')} kind={google ? 'secondary' : 'primary'} onPress={send} disabled={busy} />
+          <Button title={review ? tr('Zaloguj się') : busy ? tr('Wysyłam…') : tr('Wyślij link logowania')} onPress={send} disabled={busy} />
         </>
       )}
       {error && <Text style={[s.muted, { color: colors.error, marginTop: 12 }]}>{error}</Text>}
@@ -182,12 +154,3 @@ export default function AccountScreen() {
     </ScrollView>
   );
 }
-
-/** Colours from Google's branding guidelines for the sign-in button (light theme, on any background). */
-const g = StyleSheet.create({
-  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#747775', borderRadius: radius.m, paddingVertical: 13 },
-  logo: { width: 20, height: 20, marginRight: 10 },
-  text: { color: '#1F1F1F', fontSize: 16, fontWeight: '600' },
-  or: { flexDirection: 'row', alignItems: 'center', gap: space.m, marginVertical: space.l },
-  line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-});
