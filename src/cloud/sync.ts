@@ -340,4 +340,4 @@ export async function deleteAccountData(remote: Remote): Promise<void> {
 }
 
 /** Link shared in invitations; the page opens the app (splitfree://join?code=…). */
-export const inviteLink = (code: string) => `https://davit-futures.github.io/SplitFree/join/?c=${encodeURIComponent(code)}`;
+export const inviteLink = (code: string) => `https://splitfree.davit.com.pl/join/?c=${encodeURIComponent(code)}`;

@@ -2,7 +2,7 @@
 
 🇵🇱 [Polski](README.md)
 
-**Project website:** https://davit-futures.github.io/SplitFree/en/
+**Project website:** https://splitfree.davit.com.pl/en/
 
 A free Android (and iOS) app for splitting expenses with friends, an alternative to Splitwise: no ads, no daily expense limits and more features. [Version history](CHANGELOG.en.md)
 
@@ -19,7 +19,7 @@ A free Android (and iOS) app for splitting expenses with friends, an alternative
 - ✅ Edit and delete expenses, split by shares, categories guessed from the title, date and note, "Where the money went", rename and add people (1.0.3)
 - ✅ Updates while the app is open: "New version ready" bar and a link to a new APK (1.0.4)
 - ✅ Smaller APK: R8, compressed code and libraries (1.1.0)
-- ✅ Delete your account in the app and on the [website](https://davit-futures.github.io/SplitFree/en/delete-account/), [privacy policy](https://davit-futures.github.io/SplitFree/en/privacy/) (1.2.3)
+- ✅ Delete your account in the app and on the [website](https://splitfree.davit.com.pl/en/delete-account/), [privacy policy](https://splitfree.davit.com.pl/en/privacy/) (1.2.3)
 - ⏳ Receipt photos
 - ✅ Cloud schema in Supabase (groups, people, expenses, RLS, invite codes) and a workflow that creates the project
 - ✅ Sign-in with an email link, shared cloud groups synced in the background, invites by link or code (1.0.2)

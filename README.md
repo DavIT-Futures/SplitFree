@@ -2,7 +2,7 @@
 
 🇬🇧 [English](README.en.md)
 
-**Strona projektu:** https://davit-futures.github.io/SplitFree/
+**Strona projektu:** https://splitfree.davit.com.pl/
 
 Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alternatywa dla Splitwise: bez reklam, bez limitów wydatków dziennie i z większą liczbą funkcji. [Historia wersji](CHANGELOG.md)
 
@@ -26,7 +26,7 @@ Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alter
 - ✅ Stałe dolne menu na każdym ekranie (1.1.4); aplikacja w kontekście wybranej grupy: nazwa grupy w nagłówku, zakładki Wydatki, Saldo, Osoby, Więcej (1.1.5); zmiana nazwy grupy przez założyciela, nagłówek z kafelkiem grupy (1.1.6), kontrastowy pasek w kolorze grupy (1.2.2); zakładka Grupy w dolnym menu (1.1.7, pierwsza od 1.2.1)
 - ✅ Synchronizacja ciągła: wysyłka zaraz po każdej zmianie, zmiany innych na żywo (Supabase Realtime), co 10 s i po powrocie do aplikacji (1.1.7)
 - ✅ Nowa ikona: moneta z dolarem jako słońce i palma, ikona adaptacyjna i tematyczna (1.2.0)
-- ✅ Usuwanie konta w aplikacji i na [stronie](https://davit-futures.github.io/SplitFree/usun-konto/), [polityka prywatności](https://davit-futures.github.io/SplitFree/prywatnosc/) (1.2.3)
+- ✅ Usuwanie konta w aplikacji i na [stronie](https://splitfree.davit.com.pl/usun-konto/), [polityka prywatności](https://splitfree.davit.com.pl/prywatnosc/) (1.2.3)
 - ⏳ Eksport CSV/PDF, statystyki
 
 ## Architektura

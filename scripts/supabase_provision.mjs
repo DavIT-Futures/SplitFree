@@ -103,7 +103,7 @@ async function setupAuth(ref) {
   // Sign-in uses the standard magic link, which opens the app (splitfree://auth).
   await api('PATCH', `/v1/projects/${ref}/config/auth`, {
     site_url: 'splitfree://auth',
-    uri_allow_list: 'splitfree://**,exp://**,https://davit-futures.github.io/SplitFree/**', // the site: deleting an account
+    uri_allow_list: 'splitfree://**,exp://**,https://splitfree.davit.com.pl/**,https://davit-futures.github.io/SplitFree/**', // the site (and its old address): deleting an account
     external_email_enabled: true,
     disable_signup: false,
     mailer_otp_exp: 3600,

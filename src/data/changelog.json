@@ -1,6 +1,20 @@
 {
-  "current": "1.2.3",
+  "current": "1.2.4",
   "releases": [
+    {
+      "version": "1.2.4",
+      "date": "2026-12-25",
+      "kind": "update",
+      "title": "Nowy adres strony",
+      "features": [
+        "Strona SplitFree ma własny adres: splitfree.davit.com.pl. Nowe zaproszenia do grup prowadzą pod ten adres, a wysłane wcześniej działają dalej"
+      ],
+      "title_en": "New website address",
+      "features_en": [
+        "The SplitFree website has its own address: splitfree.davit.com.pl. New group invitations use it, and the ones already sent keep working"
+      ],
+      "commits": []
+    },
     {
       "version": "1.2.3",
       "date": "2026-12-25",

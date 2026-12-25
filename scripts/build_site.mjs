@@ -17,7 +17,7 @@ import { copyShots, proofsPage } from './site_proofs.mjs';
 
 const OUT = process.argv[2] ?? 'site';
 const REPO = 'https://github.com/DavIT-Futures/SplitFree';
-const SITE = 'https://davit-futures.github.io/SplitFree/';
+const SITE = 'https://splitfree.davit.com.pl/';
 const APK = `${REPO}/releases/latest/download/SplitFree.apk`;
 
 const changelog = JSON.parse(readFileSync('src/data/changelog.json', 'utf8'));
@@ -471,4 +471,5 @@ for (const lang of ['pl', 'en']) {
 }
 writeFileSync(join(OUT, 'icon.svg'), LOGO);
 writeFileSync(join(OUT, '.nojekyll'), '');
+writeFileSync(join(OUT, 'CNAME'), new URL(SITE).host + '\n'); // GitHub Pages: own domain (the old github.io address redirects here)
 console.log(`site: ${join(OUT, 'index.html')} + en/ + join/ (${Math.round(pl.length / 1024)} KB, ${commits.length} commits, ${releases.length} releases)`);

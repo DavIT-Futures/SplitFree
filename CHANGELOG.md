@@ -4,9 +4,15 @@
 
 Źródło danych: [`src/data/changelog.json`](src/data/changelog.json) (pliki generuje `node scripts/changelog_md.mjs`).
 
-Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
+Pełna historia z commitami: https://splitfree.davit.com.pl/#wersje
 
 Numeracja: `1.2.x` = build APK 1.2.0 + aktualizacje w tle (x), wcześniej `1.1.x` na buildzie 1.1.0 i `1.0.x` na 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
+
+## 1.2.4 — Nowy adres strony
+
+_2026-12-25 · aktualizacja w tle_
+
+- Strona SplitFree ma własny adres: splitfree.davit.com.pl. Nowe zaproszenia do grup prowadzą pod ten adres, a wysłane wcześniej działają dalej
 
 ## 1.2.3 — Usuwanie konta i polityka prywatności
 
