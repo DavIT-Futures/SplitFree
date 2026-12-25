@@ -174,6 +174,7 @@ function page(lang) {
 <title>${T('SplitFree — darmowy podział wydatków ze znajomymi', 'SplitFree — free expense splitting with friends')}</title>
 <meta name="description" content="${T('Darmowa aplikacja na Androida do dzielenia wydatków w grupie: wyjazdy, mieszkanie, prezenty. Bez reklam i bez limitów, działa offline. Open source.', 'A free Android app for splitting expenses in a group: trips, a shared flat, gifts. No ads, no limits, works offline. Open source.')}">
 <meta name="theme-color" content="#0F1B17">
+<link rel="canonical" href="${SITE}${lang === 'en' ? 'en/' : ''}">
 <link rel="alternate" hreflang="pl" href="${SITE}">
 <link rel="alternate" hreflang="en" href="${SITE}en/">
 <link rel="icon" href="${base}icon.svg" type="image/svg+xml">
@@ -381,7 +382,7 @@ npx jest   # ${T('testy', 'tests')}</pre></div>
 </div></section>
 
 <footer><div class="wrap">
-  <p><b>SplitFree</b> · ${T('darmowy podział wydatków', 'free expense splitting')} · by <a href="https://davit.com.pl">DavIT Futures</a> · <a href="${REPO}">${REPO.replace('https://', '')}</a></p>
+  <p><b>SplitFree</b> · <a href="${SITE}${lang === 'en' ? 'en/' : ''}">${new URL(SITE).host}</a> · ${T('darmowy podział wydatków', 'free expense splitting')} · by <a href="https://davit.com.pl">DavIT Futures</a> · <a href="${REPO}">${REPO.replace('https://', '')}</a></p>
   <p><a href="${base}${LEGAL.privacy[lang]}">${T('Polityka prywatności', 'Privacy policy')}</a> · <a href="${base}${LEGAL.del[lang]}">${T('Usuwanie konta', 'Delete account')}</a></p>
   <p>${T(`Strona wygenerowana ${new Date().toISOString().slice(0, 10)} z commita na <code>main</code>.`, `Page generated ${new Date().toISOString().slice(0, 10)} from a commit on <code>main</code>.`)}</p>
 </div></footer>
