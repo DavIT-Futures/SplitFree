@@ -15,8 +15,10 @@
  *   node scripts/supabase_provision.mjs            full setup
  *   node scripts/supabase_provision.mjs --ping     keep-alive query only
  */
+import { Buffer } from 'node:buffer';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { connect } from 'node:tls';
 
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
 if (!TOKEN) {
@@ -114,6 +116,34 @@ async function setupAuth(ref) {
 // Only the SMTP_PASS secret is needed (a Google app password); the other SMTP_*
 // secrets are optional and win over these defaults. Without SMTP_PASS nothing changes.
 const MAIL = 'davit.futures@gmail.com';
+/** Signs in to the mail server and leaves, without sending anything. Throws with the server's answer. */
+function checkSmtp(host, port, user, pass) {
+  const steps = [
+    ['220', 'EHLO splitfree'],
+    ['250', 'AUTH LOGIN'],
+    ['334', Buffer.from(user).toString('base64')],
+    ['334', Buffer.from(pass).toString('base64')],
+    ['235', 'QUIT'],
+  ];
+  return new Promise((resolve, reject) => {
+    const socket = connect({ host, port: Number(port), servername: host });
+    const fail = (e) => (socket.destroy(), reject(e));
+    let buffer = '';
+    socket.setTimeout(20000, () => fail(new Error('no answer in 20 s')));
+    socket.on('error', fail);
+    socket.on('data', (chunk) => {
+      buffer += chunk;
+      if (!/^\d{3} .*\r?\n$/m.test(buffer) || !steps.length) return; // "250-…" lines: more to come
+      const [expected, command] = steps.shift();
+      const last = buffer.trimEnd().split('\n').at(-1);
+      buffer = '';
+      if (!last.startsWith(expected)) return fail(new Error(last));
+      socket.write(`${command}\r\n`);
+      if (!steps.length) resolve(socket.end());
+    });
+  });
+}
+
 async function setupSmtp(ref) {
   // Secrets that are not set arrive as empty strings, hence || and not default values.
   const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
@@ -126,6 +156,11 @@ async function setupSmtp(ref) {
   if (!SMTP_PASS) {
     console.log('No SMTP_PASS secret: e-mails go through the built-in Supabase mailer.');
     return;
+  }
+  // Port 465 speaks TLS from the start; others are not checked. A wrong password must not replace a working setup.
+  if (String(SMTP_PORT) === '465') {
+    await checkSmtp(SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS);
+    console.log(`Mail server ${SMTP_HOST}: signed in as ${SMTP_USER}.`);
   }
   await api('PATCH', `/v1/projects/${ref}/config/auth`, {
     smtp_host: SMTP_HOST,
@@ -173,14 +208,20 @@ async function authAdmin(ref) {
 // The account for Google Play's reviewers (REVIEW_EMAIL in src/cloud/cloud.ts). Also runs with the
 // keep-alive ping, because a reviewer may test deleting the account.
 const REVIEW_EMAIL = 'play.review@davit.com.pl';
-async function setupReviewer(ref) {
+async function setupReviewer(ref, { url, publishableKey }) {
   const password = process.env.PLAY_REVIEW_PASSWORD;
   if (!password) return console.log('No PLAY_REVIEW_PASSWORD secret: no Google Play review account.');
   const admin = await authAdmin(ref);
   const [found] = await sql(ref, `select id from auth.users where email = '${REVIEW_EMAIL}'`);
   if (found) await admin('PUT', `/users/${found.id}`, { password });
   else await admin('POST', '/users', { email: REVIEW_EMAIL, password, email_confirm: true });
-  console.log(`Google Play review account: ${found ? 'kept' : 'created'}.`);
+  const res = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: REVIEW_EMAIL, password }),
+  });
+  if (!res.ok) throw new Error(`sign-in: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+  console.log(`Google Play review account: ${found ? 'kept' : 'created'}, signs in with its password.`);
 }
 
 // Creates an account with a group, deletes it the way the app does and checks that nothing is left.
@@ -218,7 +259,7 @@ if (ping) {
   await waitHealthy(ref);
   await sql(ref, 'select count(*) from public.groups');
   console.log(`Ping OK (${ref})`);
-  await setupReviewer(ref).catch((e) => console.log(`::warning::Review account: ${e.message}`));
+  await setupReviewer(ref, JSON.parse(readFileSync(CONFIG, 'utf8'))).catch((e) => console.log(`::warning::Review account: ${e.message}`));
   process.exit(0);
 }
 await waitHealthy(ref);
@@ -245,5 +286,5 @@ const okPriv = priv?.[0]?.auth_insert === true && priv?.[0]?.anon_read === false
 const settings = await fetch(`${config.url}/auth/v1/settings`, { headers: pub }).then((r) => r.json());
 console.log(`Sign-in: e-mail ${settings.external?.email ? 'on' : 'OFF'}, sign-up ${settings.disable_signup ? 'OFF' : 'on'}`);
 if (!okPriv || rest.status === 200) process.exit(1);
-await setupReviewer(ref).catch((e) => console.log(`::warning::Review account: ${e.message}`));
+await setupReviewer(ref, config).catch((e) => console.log(`::warning::Review account: ${e.message}`));
 await checkAccountDeletion(ref, config);
