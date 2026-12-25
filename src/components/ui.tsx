@@ -9,15 +9,15 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
   return <View style={[s.card, style]}>{children}</View>;
 }
 
-export function Button({ title, onPress, kind = 'primary', disabled }: { title: string; onPress: () => void; kind?: 'primary' | 'secondary'; disabled?: boolean }) {
+export function Button({ title, onPress, kind = 'primary', danger, disabled }: { title: string; onPress: () => void; kind?: 'primary' | 'secondary'; danger?: boolean; disabled?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [s.button, kind === 'secondary' && s.buttonSecondary, (pressed || disabled) && { opacity: 0.6 }]}
+      style={({ pressed }) => [s.button, kind === 'secondary' && s.buttonSecondary, danger && (kind === 'secondary' ? { borderColor: colors.error } : { backgroundColor: colors.error }), (pressed || disabled) && { opacity: 0.6 }]}
       accessibilityRole="button"
     >
-      <Text style={[s.buttonText, kind === 'secondary' && { color: colors.accent }]}>{title}</Text>
+      <Text style={[s.buttonText, kind === 'secondary' && { color: danger ? colors.error : colors.accent }, danger && kind === 'primary' && { color: '#FFFFFF' }]}>{title}</Text>
     </Pressable>
   );
 }

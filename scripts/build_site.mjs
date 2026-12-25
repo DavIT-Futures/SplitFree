@@ -3,6 +3,7 @@
  * Builds the project website (GitHub Pages) into site/, like SafetyStop's:
  * features, how it works, and the version history from src/data/changelog.json
  * with every git commit grouped under the release that shipped it.
+ * Privacy policy and account deletion: site_legal.mjs.
  * Polish at /, English at /en/, group invite landing page at /join/?c=CODE.
  *
  *   node scripts/build_site.mjs [outDir]
@@ -11,6 +12,7 @@ import { execSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { deletePage, LEGAL, privacyPage } from './site_legal.mjs';
 import { copyShots, proofsPage } from './site_proofs.mjs';
 
 const OUT = process.argv[2] ?? 'site';
@@ -380,6 +382,7 @@ npx jest   # ${T('testy', 'tests')}</pre></div>
 
 <footer><div class="wrap">
   <p><b>SplitFree</b> · ${T('darmowy podział wydatków', 'free expense splitting')} · by <a href="https://davit.com.pl">DavIT Futures</a> · <a href="${REPO}">${REPO.replace('https://', '')}</a></p>
+  <p><a href="${base}${LEGAL.privacy[lang]}">${T('Polityka prywatności', 'Privacy policy')}</a> · <a href="${base}${LEGAL.del[lang]}">${T('Usuwanie konta', 'Delete account')}</a></p>
   <p>${T(`Strona wygenerowana ${new Date().toISOString().slice(0, 10)} z commita na <code>main</code>.`, `Page generated ${new Date().toISOString().slice(0, 10)} from a commit on <code>main</code>.`)}</p>
 </div></footer>
 <script>
@@ -459,6 +462,13 @@ mkdirSync(join(OUT, 'en', 'dowody'), { recursive: true });
 const proofCtx = { esc, LOGO, REPO, shots };
 writeFileSync(join(OUT, 'dowody', 'index.html'), proofsPage('pl', { ...proofCtx, money: siteMoney('pl') }));
 writeFileSync(join(OUT, 'en', 'dowody', 'index.html'), proofsPage('en', { ...proofCtx, money: siteMoney('en') }));
+const legalCtx = { LOGO, SITE, cloud: JSON.parse(readFileSync('src/cloud/config.json', 'utf8')) };
+for (const lang of ['pl', 'en']) {
+  for (const [kind, render] of [['privacy', privacyPage], ['del', deletePage]]) {
+    mkdirSync(join(OUT, LEGAL[kind][lang]), { recursive: true });
+    writeFileSync(join(OUT, LEGAL[kind][lang], 'index.html'), render(lang, legalCtx));
+  }
+}
 writeFileSync(join(OUT, 'icon.svg'), LOGO);
 writeFileSync(join(OUT, '.nojekyll'), '');
 console.log(`site: ${join(OUT, 'index.html')} + en/ + join/ (${Math.round(pl.length / 1024)} KB, ${commits.length} commits, ${releases.length} releases)`);

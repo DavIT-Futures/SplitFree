@@ -228,6 +228,48 @@ const equal = (groupId: string, p: Phone, paidBy: string, amount: number, betwee
     expect((await a.db.getGroup(gid))?.name).toBe('Nowa nazwa');
   });
 
+  it('deletes an account: own groups go, shared ones pass to a friend without the name', async () => {
+    const [D, E] = ['00000000-0000-4000-8000-00000000000d', '00000000-0000-4000-8000-00000000000e'];
+    for (const u of [D, E]) await pool.query('insert into auth.users (id, email) values ($1, $2)', [u, `${u.slice(-4)}@test`]);
+    const d = phone(D);
+    const e = phone(E);
+    const make = (name: string) => d.db.createGroup({ name, currency: 'PLN', me: 'Dorota', others: ['Ewa'] });
+    const [local, alone, shared] = [await make('Tylko w telefonie'), await make('Sama w chmurze'), await make('Wspólna')];
+    const ids = async (gid: string) => (await d.db.listMembers(gid)).map((m) => m.id);
+    for (const gid of [local, alone, shared]) {
+      const [me, ewa] = await ids(gid);
+      await equal(gid, d, me, 5000, [me, ewa], 'Obiad');
+    }
+    await d.sync.shareGroup(d.remote, alone);
+    const code = await d.sync.shareGroup(d.remote, shared);
+    const [dorota, ewa] = await ids(shared);
+    await e.sync.joinGroup(e.remote, code!);
+    await e.db.claimMember(ewa, E);
+    await e.run();
+    await expect(pgRemote(pool, null).rpc('delete_my_account', {})).rejects.toThrow(/permission denied/);
+
+    await d.sync.deleteAccountData(d.remote);
+
+    // The phone keeps only the group that was never shared.
+    expect((await d.db.listGroups()).map((g) => g.name)).toEqual(['Tylko w telefonie']);
+    expect((await d.db.listExpenses(local)).length).toBe(1);
+    // The cloud: no account, no group of hers alone, nothing linked to her.
+    const count = async (sql: string, p: unknown[]) => Number((await pool.query(`select count(*) as n from ${sql}`, p)).rows[0].n);
+    expect(await count('auth.users where id = $1', [D])).toBe(0);
+    expect(await count('public.groups where id = $1 or owner = $2', [alone, D])).toBe(0);
+    expect(await count('public.expenses where group_id = $1 or created_by = $2', [alone, D])).toBe(0);
+    expect(await count('public.members where user_id = $1 or (group_id = $2 and name = $3)', [D, shared, 'Dorota'])).toBe(0);
+
+    // The friend founds the group now, the balances are the same, the name is gone, sync works.
+    await e.run();
+    expect((await e.db.getGroup(shared))?.owner).toBe(E);
+    expect((await e.db.listMembers(shared)).find((m) => m.id === dorota)?.name).toBe('Usunięte konto · Deleted account');
+    expect(await balancesOf(e, shared)).toEqual({ Ewa: -2500, 'Usunięte konto · Deleted account': 2500 });
+    await e.db.renameGroup(shared, 'Moja');
+    await e.run();
+    expect((await e.db.getGroup(shared))?.name).toBe('Moja');
+  });
+
   it('does not let a signed-out phone or a stranger write into a group', async () => {
     const a = phone(A);
     const gid = await a.db.createGroup({ name: 'Prywatna', currency: 'PLN', me: 'Ja', others: ['X'] });

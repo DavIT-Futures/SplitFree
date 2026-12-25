@@ -201,5 +201,20 @@
   "Zmień nazwę grupy": "Rename group",
   "Zostało do rozdzielenia: {rest}": "Left to split: {rest}",
   "Żeby dołączyć do wspólnej grupy, najpierw się zaloguj.": "Sign in first to join a shared group.",
-  "Grupa": "Group"
+  "Grupa": "Group",
+  "Grupy, których nie udostępniasz w chmurze, zostają na telefonie. Tego nie da się cofnąć.": "Groups you have not shared in the cloud stay on the phone. This cannot be undone.",
+  "Hasło": "Password",
+  "Konto i jego dane zniknęły z chmury.": "The account and its data are gone from the cloud.",
+  "Konto usunięte": "Account deleted",
+  "Najpierw się zaloguj.": "Sign in first.",
+  "Nie udało się usunąć konta: {error}": "Could not delete the account: {error}",
+  "Polityka prywatności": "Privacy policy",
+  "Usunięcie konta": "Delete account",
+  "Usunąć konto na zawsze?": "Delete the account for good?",
+  "Usuwam…": "Deleting…",
+  "Usuń konto": "Delete account",
+  "Usuń konto na zawsze": "Delete account for good",
+  "W grupach, w których są inni, wydatki zostaną, żeby zgadzały się ich salda, ale bez twojego imienia.": "In groups with other people the expenses stay, so that their balances still add up, but without your name.",
+  "Wersja z instalacji": "Version as installed",
+  "Znikną: konto z adresem e-mail, grupy w chmurze, do których nikt inny nie dołączył, i wszystkie wspólne grupy na tym telefonie.": "This removes the account with its e-mail address, cloud groups nobody else has joined, and all shared groups on this phone."
 }

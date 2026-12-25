@@ -65,6 +65,8 @@ create trigger groups_owner_account after insert on public.groups for each row e
 create or replace function public.groups_name_by_owner() returns trigger
 language plpgsql as $$
 begin
+  -- Not for the server's own functions: delete_my_account() hands groups over to someone else.
+  if current_user not in ('authenticated', 'anon') then return new; end if;
   if new.name is distinct from old.name and old.owner is distinct from auth.uid() then
     new.name := old.name;
   end if;
@@ -169,14 +171,32 @@ end $$;
 drop policy if exists "expense_shares delete" on public.expense_shares;
 create policy "expense_shares delete" on public.expense_shares for delete to authenticated using (public.is_in_group(group_id));
 
+-- Deleting an account, from the app and from the website ------------------------
+-- Removes the signed-in account for good: the sign-in (e-mail), and every group
+-- nobody else joined. Groups with other accounts stay for them, because their
+-- balances depend on it: the longest-standing one becomes the founder, and my
+-- person there loses the name and the link to the account.
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  update public.groups g
+    set owner = (select a.user_id from public.group_accounts a where a.group_id = g.id and a.user_id <> me order by a.joined_at, a.user_id limit 1)
+    where g.owner = me and exists (select 1 from public.group_accounts a where a.group_id = g.id and a.user_id <> me);
+  update public.members set name = 'Usunięte konto · Deleted account', user_id = null where user_id = me;
+  -- Cascades to my own groups with their people and expenses, group_accounts and sessions.
+  delete from auth.users where id = me;
+end $$;
+
 -- Privileges: only signed-in users, never anonymous ------------------------------
 grant usage on schema public to authenticated;
 grant select, insert, update on public.profiles, public.groups, public.members, public.expenses, public.expense_shares to authenticated;
 grant select, delete on public.group_accounts to authenticated;
 grant delete on public.expense_shares to authenticated;
-grant execute on function public.is_in_group(uuid), public.join_group(text) to authenticated;
+grant execute on function public.is_in_group(uuid), public.join_group(text), public.delete_my_account() to authenticated;
 revoke all on public.profiles, public.groups, public.group_accounts, public.members, public.expenses, public.expense_shares from anon;
-revoke execute on function public.join_group(text) from anon, public;
+revoke execute on function public.join_group(text), public.delete_my_account() from anon, public;
 
 -- Live sync: the app listens to changes of these tables (Supabase Realtime,
 -- filtered by the read policies above) and pulls them at once. ---------------

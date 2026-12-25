@@ -7,13 +7,15 @@
  *   - waits until it runs, applies scripts/supabase/schema.sql,
  *   - turns on e-mail sign-in with a link that opens the app (splitfree://auth),
  *   - sets SplitFree e-mail subjects/texts (PL + EN) and, with SMTP_* secrets, own SMTP,
+ *   - with PLAY_REVIEW_PASSWORD, keeps the account Google Play's reviewers sign in with,
+ *   - checks on a throwaway account that deleting an account really deletes it,
  *   - writes the public URL and publishable key to src/cloud/config.json,
  *   - checks with the public key that anonymous users see nothing.
  *
  *   node scripts/supabase_provision.mjs            full setup
  *   node scripts/supabase_provision.mjs --ping     keep-alive query only
  */
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
@@ -99,7 +101,7 @@ async function setupAuth(ref) {
   // Sign-in uses the standard magic link, which opens the app (splitfree://auth).
   await api('PATCH', `/v1/projects/${ref}/config/auth`, {
     site_url: 'splitfree://auth',
-    uri_allow_list: 'splitfree://**,exp://**',
+    uri_allow_list: 'splitfree://**,exp://**,https://davit-futures.github.io/SplitFree/**', // the site: deleting an account
     external_email_enabled: true,
     disable_signup: false,
     mailer_otp_exp: 3600,
@@ -140,12 +142,73 @@ async function setupEmails(ref) {
   console.log('SplitFree e-mail subjects and texts (PL + EN): on.');
 }
 
+// Supabase Auth admin API, with the project's secret key (read here, never printed).
+async function authAdmin(ref) {
+  const keys = await api('GET', `/v1/projects/${ref}/api-keys?reveal=true`);
+  const legacy = keys.find((k) => k.name === 'service_role' && k.api_key);
+  const key = (legacy ?? keys.find((k) => k.type === 'secret' && k.api_key))?.api_key;
+  if (!key) throw new Error('No secret key for the project.');
+  console.log(`::add-mask::${key}`);
+  return async (method, path, body) => {
+    const res = await fetch(`https://${ref}.supabase.co/auth/v1/admin${path}`, {
+      method,
+      headers: { apikey: key, ...(legacy ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json' },
+      body: body && JSON.stringify(body),
+    });
+    if (!res.ok && res.status !== 404) throw new Error(`auth admin ${method}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+    return res.status === 404 ? null : res.json();
+  };
+}
+
+// The account for Google Play's reviewers (REVIEW_EMAIL in src/cloud/cloud.ts). Also runs with the
+// keep-alive ping, because a reviewer may test deleting the account.
+const REVIEW_EMAIL = 'play.review@davit.com.pl';
+async function setupReviewer(ref) {
+  const password = process.env.PLAY_REVIEW_PASSWORD;
+  if (!password) return console.log('No PLAY_REVIEW_PASSWORD secret: no Google Play review account.');
+  const admin = await authAdmin(ref);
+  const [found] = await sql(ref, `select id from auth.users where email = '${REVIEW_EMAIL}'`);
+  if (found) await admin('PUT', `/users/${found.id}`, { password });
+  else await admin('POST', '/users', { email: REVIEW_EMAIL, password, email_confirm: true });
+  console.log(`Google Play review account: ${found ? 'kept' : 'created'}.`);
+}
+
+// Creates an account with a group, deletes it the way the app does and checks that nothing is left.
+async function checkAccountDeletion(ref, { url, publishableKey: key }) {
+  const admin = await authAdmin(ref);
+  const email = `deletion-check-${randomBytes(6).toString('hex')}@davit.com.pl`;
+  const password = randomBytes(24).toString('base64url');
+  const { id } = await admin('POST', '/users', { email, password, email_confirm: true });
+  try {
+    const post = async (path, body, token) => {
+      const res = await fetch(url + path, {
+        method: 'POST',
+        headers: { apikey: key, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error(`${path}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+      return res;
+    };
+    const { access_token: token } = await (await post('/auth/v1/token?grant_type=password', { email, password })).json();
+    console.log(`::add-mask::${token}`);
+    await post('/rest/v1/groups', { id: randomUUID(), name: 'Deletion check', currency: 'PLN' }, token);
+    await post('/rest/v1/rpc/delete_my_account', {}, token);
+    const [left] = await sql(ref, `select (select count(*) from auth.users where id = '${id}') + (select count(*) from public.groups where owner = '${id}') as n`);
+    if (Number(left.n) !== 0) throw new Error(`${left.n} rows left after deleting the account`);
+    console.log('Deleting an account: works, nothing left.');
+  } catch (e) {
+    await admin('DELETE', `/users/${id}`).catch(() => {});
+    throw e;
+  }
+}
+
 const ping = process.argv.includes('--ping');
 const ref = ping ? JSON.parse(readFileSync(CONFIG, 'utf8')).ref : await findProject();
 if (ping) {
   await waitHealthy(ref);
   await sql(ref, 'select count(*) from public.groups');
   console.log(`Ping OK (${ref})`);
+  await setupReviewer(ref).catch((e) => console.log(`::warning::Review account: ${e.message}`));
   process.exit(0);
 }
 await waitHealthy(ref);
@@ -172,3 +235,5 @@ const okPriv = priv?.[0]?.auth_insert === true && priv?.[0]?.anon_read === false
 const settings = await fetch(`${config.url}/auth/v1/settings`, { headers: pub }).then((r) => r.json());
 console.log(`Sign-in: e-mail ${settings.external?.email ? 'on' : 'OFF'}, sign-up ${settings.disable_signup ? 'OFF' : 'on'}`);
 if (!okPriv || rest.status === 200) process.exit(1);
+await setupReviewer(ref).catch((e) => console.log(`::warning::Review account: ${e.message}`));
+await checkAccountDeletion(ref, config);

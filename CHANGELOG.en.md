@@ -8,6 +8,14 @@ Full history with commits: https://davit-futures.github.io/SplitFree/en/#wersje
 
 Numbering: `1.2.x` = APK build 1.2.0 + background updates (x), before that `1.1.x` on build 1.1.0 and `1.0.x` on 1.0.0. The first test APK was 0.1.0.
 
+## 1.2.3 — Deleting the account and a privacy policy
+
+_2026-12-25 · background update_
+
+- Delete your account in the app (More → Account and sync) or on the website: the account and groups nobody else joined are removed, shared groups keep the expenses without your name
+- Privacy policy in Polish and English, linked in More and on the account screen
+- Ready for Google Play: the store version never offers an APK download
+
 ## 1.2.2 — A clearer group header
 
 _2026-12-19 · background update_

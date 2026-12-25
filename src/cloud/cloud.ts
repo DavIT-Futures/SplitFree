@@ -14,9 +14,15 @@ import { onLocalChange } from '@/db/store';
 import { tr } from '@/i18n';
 
 import config from './config.json';
-import { sync, type Filter, type Remote, type SyncResult } from './sync';
+import { deleteAccountData, sync, type Filter, type Remote, type SyncResult } from './sync';
 
 export const REDIRECT = 'splitfree://auth';
+
+/**
+ * Google Play's reviewers cannot open our e-mails, so this one account signs in
+ * with a password (made by scripts/supabase_provision.mjs, see docs/google-play.md).
+ */
+export const REVIEW_EMAIL = 'play.review@davit.com.pl';
 
 let client: SupabaseClient | null = null;
 let currentUid: string | null = null;
@@ -124,6 +130,23 @@ export async function completeLogin(url: string): Promise<void> {
     if (error) throw error;
   }
   await myUserId();
+}
+
+/** Sign-in with a password, only for the Google Play review account. */
+export async function signInForReview(password: string): Promise<void> {
+  const c = cloud();
+  if (!c) throw new Error(tr('Chmura nie jest skonfigurowana.'));
+  const { error } = await c.auth.signInWithPassword({ email: REVIEW_EMAIL, password });
+  if (error) throw error;
+  await myUserId();
+}
+
+/** Deletes the account for good: in the cloud, then its shared groups on this phone. */
+export async function deleteAccount(): Promise<void> {
+  if (!(await myUserId())) throw new Error(tr('Najpierw się zaloguj.'));
+  await deleteAccountData(supabaseRemote);
+  await cloud()?.auth.signOut({ scope: 'local' });
+  currentUid = null;
 }
 
 export async function signOut(): Promise<void> {

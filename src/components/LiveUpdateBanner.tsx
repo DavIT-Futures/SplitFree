@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lang, tr } from '@/i18n';
 import { colors, space } from '@/theme';
 import { APK_URL, APP_VERSION } from '@/version';
-import { apkBuildFromTag, isNewer } from '@/updates';
+import { apkBuildFromTag, isNewer, offersApk } from '@/updates';
 
 const REPO = 'DavIT-Futures/SplitFree';
 const CHANGELOG_URL = `https://raw.githubusercontent.com/${REPO}/main/src/data/changelog.json`;
@@ -53,7 +53,8 @@ async function fetchNotes(): Promise<Notes | null> {
  * Watches for new versions while the app is open (every 30 minutes and on
  * return to the foreground) and shows a banner at the top of every screen:
  * an over-the-air update is downloaded in the background and applied with a
- * restart; a new APK (native changes) links to the download.
+ * restart; a new APK (native changes) links to the download, but never in the
+ * Google Play build, which the store updates.
  * The check at start-up is done by expo-updates itself (checkAutomatically ON_LOAD).
  */
 export function LiveUpdateBanner() {
@@ -74,7 +75,7 @@ export function LiveUpdateBanner() {
     const check = async () => {
       if (Date.now() - lastCheck.current < MIN_GAP_MS) return;
       lastCheck.current = Date.now();
-      setApk(await fetchLatestApk());
+      if (offersApk(Updates.channel)) setApk(await fetchLatestApk());
       if (!Updates.isEnabled) return;
       try {
         const result = await Updates.checkForUpdateAsync();

@@ -1,6 +1,24 @@
 {
-  "current": "1.2.2",
+  "current": "1.2.3",
   "releases": [
+    {
+      "version": "1.2.3",
+      "date": "2026-12-25",
+      "kind": "update",
+      "title": "Usuwanie konta i polityka prywatności",
+      "features": [
+        "Usunięcie konta w aplikacji (Więcej → Konto i synchronizacja) i na stronie: znika konto i grupy, do których nikt inny nie dołączył, a we wspólnych grupach zostają wydatki bez twojego imienia",
+        "Polityka prywatności po polsku i angielsku, link w Więcej i na ekranie konta",
+        "Przygotowanie do Google Play: wersja ze sklepu nie proponuje pobrania APK"
+      ],
+      "title_en": "Deleting the account and a privacy policy",
+      "features_en": [
+        "Delete your account in the app (More → Account and sync) or on the website: the account and groups nobody else joined are removed, shared groups keep the expenses without your name",
+        "Privacy policy in Polish and English, linked in More and on the account screen",
+        "Ready for Google Play: the store version never offers an APK download"
+      ],
+      "commits": []
+    },
     {
       "version": "1.2.2",
       "date": "2026-12-19",

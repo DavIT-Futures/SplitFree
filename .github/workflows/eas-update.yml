@@ -64,5 +64,8 @@ jobs:
         env:
           MESSAGE: ${{ inputs.message || github.event.head_commit.message }}
         run: |
-          eas update --channel preview --environment preview --platform android \
-            --message "$(echo "$MESSAGE" | head -1)" --non-interactive
+          # preview = APK from the website, production = Google Play. Same native code, same update.
+          for CHANNEL in preview production; do
+            eas update --channel "$CHANNEL" --environment "$CHANNEL" --platform android \
+              --message "$(echo "$MESSAGE" | head -1)" --non-interactive
+          done

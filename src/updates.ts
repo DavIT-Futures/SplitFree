@@ -15,3 +15,12 @@ export function apkBuildFromTag(tag: string | null | undefined): number | null {
   const m = /build(\d+)$/.exec(tag ?? '');
   return m ? Number(m[1]) : null;
 }
+
+/**
+ * Only the APK from our website may offer a newer APK. Builds from Google Play
+ * (channel "production") are updated by the store: Play forbids apps that
+ * install themselves from elsewhere. Unknown channel = no offer.
+ */
+export function offersApk(channel: string | null | undefined): boolean {
+  return channel === 'preview';
+}

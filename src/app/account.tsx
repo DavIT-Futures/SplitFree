@@ -1,22 +1,26 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, Text, View } from 'react-native';
 
-import { cloud, sendLoginLink, signOut, syncNow, useSession } from '@/cloud/cloud';
+import { cloud, deleteAccount, REVIEW_EMAIL, sendLoginLink, signInForReview, signOut, syncNow, useSession } from '@/cloud/cloud';
 import { Button, Card, Field, s, SectionTitle } from '@/components/ui';
 import { getMeta, pendingChanges } from '@/db/database';
 import { useDataVersion } from '@/db/store';
 import { lang, tr } from '@/i18n';
 import { colors } from '@/theme';
+import { PRIVACY_URL } from '@/version';
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB') : tr('jeszcze nigdy'));
 
-/** Account and cloud sync: sign in with a link from e-mail, sync status, sign out. */
+/** Account and cloud sync: sign in with a link from e-mail, sync status, sign out, delete the account. */
 export default function AccountScreen() {
   const { session, ready } = useSession();
   const version = useDataVersion();
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [sent, setSent] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastSync, setLastSync] = useState<string | null>(null);
@@ -27,13 +31,19 @@ export default function AccountScreen() {
     pendingChanges().then(setPending);
   }, [version, busy]);
 
+  const review = email.trim().toLowerCase() === REVIEW_EMAIL;
+
   async function send() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError(tr('Podaj poprawny adres e-mail.'));
     setBusy(true);
     setError(null);
     try {
-      await sendLoginLink(email);
-      setSent(true);
+      setDeleted(false);
+      if (review) await signInForReview(password);
+      else {
+        await sendLoginLink(email);
+        setSent(true);
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -48,6 +58,23 @@ export default function AccountScreen() {
       await syncNow();
     } catch (e) {
       setError(tr('Nie udało się zsynchronizować: {error}', { error: (e as Error).message }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deletePressed() {
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteAccount();
+      setDeleting(false);
+      setSent(false);
+      setEmail('');
+      setPassword('');
+      setDeleted(true);
+    } catch (e) {
+      setError(tr('Nie udało się usunąć konta: {error}', { error: (e as Error).message }));
     } finally {
       setBusy(false);
     }
@@ -83,6 +110,19 @@ export default function AccountScreen() {
           <Button title={busy ? tr('Synchronizuję…') : tr('Synchronizuj teraz')} onPress={syncNowPressed} disabled={busy} />
           <Button title={tr('Dołącz do grupy kodem')} kind="secondary" onPress={() => router.push('/join')} />
           <Button title={tr('Wyloguj')} kind="secondary" onPress={() => signOut()} />
+          <SectionTitle>{tr('Usunięcie konta')}</SectionTitle>
+          {deleting ? (
+            <Card style={{ borderColor: colors.error, borderWidth: 1 }}>
+              <Text style={s.title}>{tr('Usunąć konto na zawsze?')}</Text>
+              <Text style={[s.text, { marginTop: 8 }]}>{tr('Znikną: konto z adresem e-mail, grupy w chmurze, do których nikt inny nie dołączył, i wszystkie wspólne grupy na tym telefonie.')}</Text>
+              <Text style={[s.text, { marginTop: 8 }]}>{tr('W grupach, w których są inni, wydatki zostaną, żeby zgadzały się ich salda, ale bez twojego imienia.')}</Text>
+              <Text style={[s.muted, { marginTop: 8 }]}>{tr('Grupy, których nie udostępniasz w chmurze, zostają na telefonie. Tego nie da się cofnąć.')}</Text>
+              <Button title={busy ? tr('Usuwam…') : tr('Usuń konto na zawsze')} danger onPress={deletePressed} disabled={busy} />
+              <Button title={tr('Anuluj')} kind="secondary" onPress={() => setDeleting(false)} disabled={busy} />
+            </Card>
+          ) : (
+            <Button title={tr('Usuń konto')} kind="secondary" danger onPress={() => setDeleting(true)} disabled={busy} />
+          )}
         </>
       ) : sent ? (
         <Card>
@@ -93,14 +133,24 @@ export default function AccountScreen() {
         </Card>
       ) : (
         <>
+          {deleted && (
+            <Card>
+              <Text style={s.title}>{tr('Konto usunięte')}</Text>
+              <Text style={[s.muted, { marginTop: 4 }]}>{tr('Konto i jego dane zniknęły z chmury.')}</Text>
+            </Card>
+          )}
           <Text style={[s.text, { marginBottom: 16 }]}>
             {tr('Zaloguj się, żeby dzielić grupy ze znajomymi: każdy dopisuje wydatki u siebie, a salda zgadzają się na wszystkich telefonach. Bez hasła: dostaniesz link na e-mail.')}
           </Text>
           <Field label={tr('E-mail')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="ty@example.com" />
-          <Button title={busy ? tr('Wysyłam…') : tr('Wyślij link logowania')} onPress={send} disabled={busy} />
+          {review && <Field label={tr('Hasło')} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />}
+          <Button title={review ? tr('Zaloguj się') : busy ? tr('Wysyłam…') : tr('Wyślij link logowania')} onPress={send} disabled={busy} />
         </>
       )}
       {error && <Text style={[s.muted, { color: colors.error, marginTop: 12 }]}>{error}</Text>}
+      <Text style={[s.muted, { marginTop: 24, textAlign: 'center', textDecorationLine: 'underline' }]} onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">
+        {tr('Polityka prywatności')}
+      </Text>
     </ScrollView>
   );
 }

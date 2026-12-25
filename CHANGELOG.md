@@ -8,6 +8,14 @@ Pełna historia z commitami: https://davit-futures.github.io/SplitFree/#wersje
 
 Numeracja: `1.2.x` = build APK 1.2.0 + aktualizacje w tle (x), wcześniej `1.1.x` na buildzie 1.1.0 i `1.0.x` na 1.0.0. Pierwszy testowy APK miał numer 0.1.0.
 
+## 1.2.3 — Usuwanie konta i polityka prywatności
+
+_2026-12-25 · aktualizacja w tle_
+
+- Usunięcie konta w aplikacji (Więcej → Konto i synchronizacja) i na stronie: znika konto i grupy, do których nikt inny nie dołączył, a we wspólnych grupach zostają wydatki bez twojego imienia
+- Polityka prywatności po polsku i angielsku, link w Więcej i na ekranie konta
+- Przygotowanie do Google Play: wersja ze sklepu nie proponuje pobrania APK
+
 ## 1.2.2 — Wyraźniejszy nagłówek grupy
 
 _2026-12-19 · aktualizacja w tle_

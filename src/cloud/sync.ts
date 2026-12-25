@@ -318,5 +318,26 @@ export async function joinGroup(remote: Remote, code: string): Promise<string | 
   return id;
 }
 
+/**
+ * Deletes the signed-in account in the cloud, then the shared groups on this
+ * phone. Groups that were never shared stay. If the cloud refuses (or there is
+ * no network), nothing changes on the phone.
+ */
+export async function deleteAccountData(remote: Remote): Promise<void> {
+  await remote.rpc('delete_my_account', {});
+  // A pull that started before the deletion must not bring the groups back.
+  while (running) await running.catch(() => undefined);
+  const conn = await getDb();
+  await conn.withTransactionAsync(async () => {
+    const shared = '(SELECT id FROM groups WHERE cloud = 1)';
+    await conn.runAsync(`DELETE FROM expense_shares WHERE expense_id IN (SELECT id FROM expenses WHERE group_id IN ${shared})`);
+    await conn.runAsync(`DELETE FROM expenses WHERE group_id IN ${shared}`);
+    await conn.runAsync(`DELETE FROM members WHERE group_id IN ${shared}`);
+    await conn.runAsync('DELETE FROM groups WHERE cloud = 1');
+    await conn.runAsync("DELETE FROM meta WHERE key LIKE 'pull:%' OR key = 'lastSync'");
+  });
+  notifyDataChanged(false);
+}
+
 /** Link shared in invitations; the page opens the app (splitfree://join?code=…). */
 export const inviteLink = (code: string) => `https://davit-futures.github.io/SplitFree/join/?c=${encodeURIComponent(code)}`;

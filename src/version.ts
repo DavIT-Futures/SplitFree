@@ -1,4 +1,5 @@
 import changelog from '@/data/changelog.json';
+import { lang } from '@/i18n';
 
 export type Release = {
   version: string;
@@ -18,3 +19,6 @@ export const RELEASES = changelog.releases as Release[];
 
 /** Newest Android build, published by the "Release APK" workflow. */
 export const APK_URL = 'https://github.com/DavIT-Futures/SplitFree/releases/latest/download/SplitFree.apk';
+
+const SITE = 'https://davit-futures.github.io/SplitFree/';
+export const PRIVACY_URL = SITE + (lang === 'en' ? 'en/privacy/' : 'prywatnosc/');

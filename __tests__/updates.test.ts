@@ -1,4 +1,4 @@
-import { apkBuildFromTag, isNewer } from '@/updates';
+import { apkBuildFromTag, isNewer, offersApk } from '@/updates';
 
 describe('isNewer', () => {
   it('compares numerically, not as text', () => {
@@ -20,5 +20,13 @@ describe('apkBuildFromTag', () => {
   it('ignores other tags', () => {
     expect(apkBuildFromTag('v1.0.0')).toBeNull();
     expect(apkBuildFromTag(undefined)).toBeNull();
+  });
+});
+
+describe('offersApk', () => {
+  it('offers an APK only in the APK build, never in the Google Play one', () => {
+    expect(offersApk('preview')).toBe(true);
+    expect(offersApk('production')).toBe(false);
+    expect(offersApk(null)).toBe(false);
   });
 });

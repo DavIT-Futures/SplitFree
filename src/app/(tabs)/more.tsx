@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import * as Updates from 'expo-updates';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useSession } from '@/cloud/cloud';
 
 import { Card, Chip, s, SectionTitle } from '@/components/ui';
 import { lang, saveLang, tr, type Lang } from '@/i18n';
 import { colors, saveThemeMode, themeMode, type ThemeMode } from '@/theme';
-import { APP_VERSION, RELEASES } from '@/version';
+import { offersApk } from '@/updates';
+import { APP_VERSION, PRIVACY_URL, RELEASES } from '@/version';
 
 function reload() {
   Updates.reloadAsync().catch(() => {});
@@ -64,8 +65,15 @@ export default function MoreScreen() {
             {tr('Co nowego')}: {lang === 'en' ? (latest.title_en ?? latest.title) : latest.title}
           </Text>
         )}
-        <Text style={[s.muted, { marginTop: 8 }]}>{Updates.updateId ? `${tr('Aktualizacja')} ${Updates.updateId.slice(0, 8)}` : tr('Wersja z APK')}</Text>
+        <Text style={[s.muted, { marginTop: 8 }]}>{Updates.updateId ? `${tr('Aktualizacja')} ${Updates.updateId.slice(0, 8)}` : offersApk(Updates.channel) ? tr('Wersja z APK') : tr('Wersja z instalacji')}</Text>
       </Card>
+      <Pressable onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Ionicons name="shield-checkmark-outline" size={24} color={colors.accent} />
+          <Text style={[s.text, { flex: 1 }]}>{tr('Polityka prywatności')}</Text>
+          <Ionicons name="open-outline" size={20} color={colors.muted} />
+        </Card>
+      </Pressable>
     </ScrollView>
   );
 }
