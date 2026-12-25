@@ -6,7 +6,7 @@
  *     projects on the account, e.g. SafetyStop, are never touched),
  *   - waits until it runs, applies scripts/supabase/schema.sql,
  *   - turns on e-mail sign-in with a link that opens the app (splitfree://auth),
- *   - sets SplitFree e-mail subjects/texts (PL + EN) and, with SMTP_* secrets, own SMTP,
+ *   - sets SplitFree e-mail subjects/texts (PL + EN) and, with the SMTP_PASS secret, own SMTP,
  *   - with PLAY_REVIEW_PASSWORD, keeps the account Google Play's reviewers sign in with,
  *   - checks on a throwaway account that deleting an account really deletes it,
  *   - writes the public URL and publishable key to src/cloud/config.json,
@@ -109,20 +109,28 @@ async function setupAuth(ref) {
   console.log('E-mail sign-in with a link to the app: on.');
 }
 
-// Own SMTP server (optional secrets SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS,
-// SMTP_FROM): sender "SplitFree" instead of "Supabase Auth".
+// Own SMTP server, so that anyone gets the sign-in e-mail (Supabase's own mailer
+// writes only to the project's team), from "SplitFree" instead of "Supabase Auth".
+// Only the SMTP_PASS secret is needed (a Google app password); the other SMTP_*
+// secrets are optional and win over these defaults. Without SMTP_PASS nothing changes.
+const MAIL = 'davit.futures@gmail.com';
 async function setupSmtp(ref) {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    console.log('No SMTP_* secrets: e-mails go through the built-in Supabase mailer.');
+  // Secrets that are not set arrive as empty strings, hence || and not default values.
+  const { SMTP_PASS } = process.env;
+  const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
+  const SMTP_PORT = process.env.SMTP_PORT || 465;
+  const SMTP_USER = process.env.SMTP_USER || MAIL;
+  const SMTP_FROM = process.env.SMTP_FROM || SMTP_USER;
+  if (!SMTP_PASS) {
+    console.log('No SMTP_PASS secret: e-mails go through the built-in Supabase mailer.');
     return;
   }
   await api('PATCH', `/v1/projects/${ref}/config/auth`, {
     smtp_host: SMTP_HOST,
-    smtp_port: String(SMTP_PORT || 465),
+    smtp_port: String(SMTP_PORT),
     smtp_user: SMTP_USER,
     smtp_pass: SMTP_PASS,
-    smtp_admin_email: SMTP_FROM || SMTP_USER,
+    smtp_admin_email: SMTP_FROM,
     smtp_sender_name: 'SplitFree',
     rate_limit_email_sent: 30,
   });
