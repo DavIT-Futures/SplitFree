@@ -116,8 +116,10 @@ async function setupAuth(ref) {
 const MAIL = 'davit.futures@gmail.com';
 async function setupSmtp(ref) {
   // Secrets that are not set arrive as empty strings, hence || and not default values.
-  const { SMTP_PASS } = process.env;
   const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
+  let SMTP_PASS = process.env.SMTP_PASS;
+  // Google shows app passwords in groups of four; the spaces are not part of them.
+  if (SMTP_PASS && SMTP_HOST === 'smtp.gmail.com') SMTP_PASS = SMTP_PASS.replace(/\s/g, '');
   const SMTP_PORT = process.env.SMTP_PORT || 465;
   const SMTP_USER = process.env.SMTP_USER || MAIL;
   const SMTP_FROM = process.env.SMTP_FROM || SMTP_USER;
