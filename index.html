@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SplitFree — darmowy podział wydatków ze znajomymi</title>
+<meta name="description" content="Darmowa aplikacja na Androida do dzielenia wydatków w grupie: wyjazdy, mieszkanie, prezenty. Bez reklam i bez limitów, działa offline. Open source.">
+<meta name="theme-color" content="#0F1B17">
+<link rel="canonical" href="https://splitfree.davit.com.pl/">
+<link rel="alternate" hreflang="pl" href="https://splitfree.davit.com.pl/">
+<link rel="alternate" hreflang="en" href="https://splitfree.davit.com.pl/en/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0F1B17; --bg2:#13231D; --panel:#16261F; --text:#EEF7F2; --soft:rgba(232,245,238,.78); --muted:rgba(214,236,224,.55); --line:rgba(255,255,255,.12);
+    --mint:#3DDC97; --ink:#06261A; --coral:#FF7A6B;
+    --display:'Bricolage Grotesque', Georgia, serif; --mono:'JetBrains Mono', ui-monospace, monospace; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; background: var(--bg); }
+  body { margin: 0; color: var(--text); font: 16px/1.6 'Instrument Sans', system-ui, -apple-system, sans-serif; background: var(--bg); overflow-x: hidden; }
+  a { color: var(--mint); text-decoration: underline; text-decoration-color: rgba(61,220,151,.4); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--mint); }
+  code { font-family: var(--mono); font-size: .88em; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; position: relative; }
+
+  nav { position: fixed; inset: 0 0 auto; z-index: 20; transition: background .3s; }
+  nav.solid { background: rgba(15,27,23,.86); backdrop-filter: blur(12px); box-shadow: 0 1px 0 var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 800 19px var(--display); color: var(--text); text-decoration: none; letter-spacing: -.01em; }
+  .brand svg { width: 30px; height: 30px; }
+  nav .right { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+  nav .links { display: flex; gap: 20px; font-size: 14px; }
+  nav .links a { color: var(--soft); text-decoration: none; } nav .links a:hover { color: #fff; }
+  .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font: 600 12px var(--mono); }
+  .lang a, .lang span { padding: 5px 10px; color: var(--soft); text-decoration: none; } .lang span { background: var(--text); color: var(--bg); }
+
+  header.hero { position: relative; overflow: hidden; padding: 104px 0 72px;
+    background: radial-gradient(900px 500px at 85% 10%, rgba(61,220,151,.16), transparent 60%), radial-gradient(700px 400px at 0% 100%, rgba(255,122,107,.08), transparent 60%), var(--bg); }
+  .grid-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 48px 48px; opacity: .35; -webkit-mask: radial-gradient(ellipse at 70% 30%, #000, transparent 70%); mask: radial-gradient(ellipse at 70% 30%, #000, transparent 70%); }
+  .hero-top { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-areas: 'title text' 'shots shots'; gap: 40px 56px; align-items: end; position: relative; }
+  .hero-title { grid-area: title; } .hero-text { grid-area: text; min-width: 0; } .shots { grid-area: shots; }
+  .shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; min-width: 0; }
+  .shots figure { margin: 0; }
+  .shots img { display: block; width: 100%; height: auto; border-radius: 30px; border: 6px solid #24362E; background: var(--panel); box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 30px 60px -30px rgba(0,0,0,.9); }
+  .shots figcaption { margin-top: 14px; text-align: center; font: 600 16px var(--display); color: var(--soft); }
+  .kicker { font: 600 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mint); margin: 0 0 18px; display: flex; gap: 10px; align-items: center; }
+  .kicker::before { content: ''; width: 28px; height: 2px; background: var(--mint); }
+  .hero h1 { font: 800 clamp(40px, 5.4vw, 64px)/.98 var(--display); letter-spacing: -.035em; margin: 0; text-wrap: balance; }
+  .hero h1 em { font-style: normal; color: var(--mint); }
+  .hero h1 s { text-decoration-color: var(--coral); text-decoration-thickness: .08em; color: var(--muted); }
+  .lead { font-size: 17px; line-height: 1.5; color: var(--soft); max-width: 600px; margin: 0 0 20px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 14px; font-weight: 600; font-size: 15px; text-decoration: none; transition: transform .15s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.primary { background: var(--mint); color: var(--ink); box-shadow: 0 10px 30px -10px rgba(61,220,151,.7); }
+  .btn.ghost { color: var(--text); border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.04); }
+  .btn svg { width: 18px; height: 18px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 20px 0 0; padding: 0; list-style: none; font: 13px var(--mono); color: var(--soft); }
+  .facts b { color: var(--text); font-weight: 800; }
+
+  section { position: relative; padding: 96px 0; }
+  section.alt { background: var(--bg2); }
+  .label { font: 600 12px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mint); margin-bottom: 14px; }
+  h2 { font: 800 clamp(32px, 4.6vw, 54px)/1 var(--display); letter-spacing: -.03em; margin: 0 0 16px; text-wrap: balance; }
+  .sub { color: var(--soft); max-width: 680px; margin: 0 0 44px; font-size: 17px; }
+  .note { color: var(--muted); font-size: 14px; }
+
+  .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feat { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+  .feat .fi { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; color: var(--mint); }
+  .feat .fi svg { width: 28px; height: 28px; } .feat .fi span { font: 600 12px var(--mono); color: var(--muted); }
+  .feat h3 { margin: 0 0 6px; font: 600 21px/1.2 var(--display); letter-spacing: -.01em; }
+  .feat p { margin: 0; color: var(--soft); font-size: 15px; }
+  .feat.soon { background: transparent; border-style: dashed; } .feat.soon .fi { color: var(--muted); } .feat.soon .fi span { color: var(--coral); }
+  h3.group { font: 600 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 44px 0 16px; }
+
+  .chain { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; position: relative; padding-top: 30px; }
+  .chain::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; border-top: 2px dashed rgba(255,255,255,.25); }
+  .node { position: relative; } .node::before { content: ''; position: absolute; top: -29px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px rgba(61,220,151,.2); }
+  .node .k { font: 600 11px var(--mono); color: var(--muted); letter-spacing: .1em; }
+  .node h4 { margin: 4px 0 6px; font: 600 18px var(--display); } .node p { margin: 0; font-size: 14px; color: var(--soft); }
+  .panes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 56px; }
+  .pane { border-left: 2px solid var(--line); padding: 2px 0 2px 18px; } .pane h4 { margin: 0 0 6px; font: 600 17px var(--display); }
+
+  .timeline { position: relative; padding-left: 34px; }
+  .timeline::before { content: ''; position: absolute; left: 9px; top: 10px; bottom: 10px; width: 2px; background: repeating-linear-gradient(180deg, rgba(255,255,255,.35) 0 8px, transparent 8px 14px); }
+  .release { position: relative; padding: 18px 0 22px; border-top: 1px solid var(--line); }
+  .release .dot { position: absolute; left: -31px; top: 24px; width: 15px; height: 15px; border-radius: 50%; background: var(--bg); border: 3px solid var(--mint); }
+  .rhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .rhead h3 { margin: 0; font: 800 26px var(--mono); letter-spacing: -.03em; }
+  .rdate { margin-left: auto; color: var(--muted); font: 13px var(--mono); }
+  .rtitle { margin: 6px 0 4px; font: 600 19px var(--display); } .rfeat { margin: 0; padding-left: 20px; color: var(--soft); font-size: 15px; }
+  .tag { display: inline-block; font: 600 10px var(--mono); padding: 2px 8px; margin-right: 4px; border-radius: 999px; border: 1px solid; text-transform: uppercase; letter-spacing: .06em; vertical-align: middle; }
+  .tag.build { color: #9CC9FF; border-color: #9CC9FF; } .tag.update { color: var(--mint); border-color: var(--mint); } .tag.cloud { color: #C9A7FF; border-color: #C9A7FF; }
+  .tag.current { color: var(--ink); background: var(--mint); border-color: var(--mint); } .tag.bot { color: var(--muted); border-color: var(--line); }
+  details { margin-top: 10px; } summary { cursor: pointer; color: var(--muted); font: 13px var(--mono); }
+  .commits { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; } .commits li { padding: 6px 0; border-top: 1px dashed var(--line); color: var(--soft); }
+  .commits code { color: var(--mint); } .commits a { text-decoration: none; } .when { color: var(--muted); font: 12px var(--mono); margin: 0 6px; }
+
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+  pre { margin: 0; background: rgba(0,0,0,.3); border: 1px solid var(--line); border-radius: 14px; padding: 20px; overflow-x: auto; font: 14px/1.7 var(--mono); color: var(--soft); }
+  .side { border-left: 2px solid var(--line); padding-left: 18px; } .side h4 { margin: 0 0 6px; font: 600 18px var(--display); } .side + .side { margin-top: 26px; }
+
+  #pobierz { background: linear-gradient(180deg, var(--bg2), #0B3A27); }
+  .dlgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+  .steps { padding: 0; margin: 0; list-style: none; counter-reset: s; }
+  .steps li { counter-increment: s; position: relative; padding: 10px 0 10px 44px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
+  .steps li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: 10px; font: 600 13px var(--mono); color: var(--mint); }
+
+  footer { padding: 56px 0; color: var(--muted); font-size: 13px; background: #0B3A27; border-top: 1px solid var(--line); }
+  footer p { margin: 6px 0; } footer b { color: var(--text); } footer a { color: var(--text); }
+
+  @media (max-width: 900px) { .hero-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'shots' 'text'; gap: 28px; }
+    .shots { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -28px; padding: 2px 28px 8px; scroll-padding: 0 28px; }
+    .shots::-webkit-scrollbar { display: none; } .shots figure { flex: 0 0 min(240px, 64vw); scroll-snap-align: start; }
+    .dlgrid { grid-template-columns: 1fr; } .feats, .panes { grid-template-columns: 1fr 1fr; } .chain { grid-template-columns: 1fr 1fr; gap: 34px 18px; } .chain::before { display: none; } }
+  @media (max-width: 680px) { header.hero { padding-top: 88px; } .shots { margin: 0 -20px; padding: 2px 20px 8px; scroll-padding: 0 20px; } nav .links { display: none; } .feats, .panes { grid-template-columns: 1fr; } .rdate { margin-left: 0; width: 100%; } section { padding: 72px 0; } .wrap { padding: 0 20px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+<script>try{var l=localStorage.getItem('lang');if(l==='en'||(!l&&!/^pl/i.test(navigator.language||'')))location.replace('en/'+location.hash)}catch(e){}</script>
+</head>
+<body>
+<nav id="nav"><div class="wrap">
+  <a class="brand" href="#"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14B8A6"/><stop offset=".55" stop-color="#3DDC97"/><stop offset="1" stop-color="#FCD34D"/></linearGradient><radialGradient id="gold" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".45" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></radialGradient><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E7490"/><stop offset="1" stop-color="#0F1B17"/></linearGradient></defs><clipPath id="r"><rect width="1024" height="1024" rx="224"/></clipPath><g clip-path="url(#r)"><rect width="1024" height="1024" fill="url(#sky)"/><circle cx="420" cy="470" r="210" fill="url(#gold)"/><circle cx="420" cy="470" r="168" fill="none" stroke="#B9770E" stroke-width="12.6" opacity=".55"/><text x="420" y="545.6" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="700" font-size="220.5" fill="#8A4F05">$</text><path d="M0 700 C 170 660, 340 740, 512 700 S 860 660, 1024 700 L1024 1024 L0 1024 Z" fill="url(#sea)"/><path d="M0 760 C 170 725, 340 800, 512 760 S 860 725, 1024 760" fill="none" stroke="#99F6E4" stroke-width="14" opacity=".55"/><path d="M120 820 C 260 795, 380 850, 512 820 S 780 795, 904 820" fill="none" stroke="#99F6E4" stroke-width="10" opacity=".35"/><path d="M455 805 Q 585 715 720 805 Z" fill="#FCD34D"/><g fill="#0F1B17" opacity="1" transform="translate(512 512) scale(.88) translate(-532 -512)"> <path d="M598 820 C 610 700, 640 590, 700 470 L 716 478 C 662 596, 634 704, 626 820 Z"/> <path d="M706 470 C 650 420, 560 410, 490 450 C 560 440, 625 450, 700 486 Z"/> <path d="M706 470 C 690 400, 640 350, 560 340 C 625 370, 665 410, 694 482 Z"/> <path d="M706 470 C 740 400, 800 370, 870 380 C 805 395, 760 430, 718 486 Z"/> <path d="M706 470 C 780 450, 850 480, 890 540 C 840 505, 780 490, 714 490 Z"/> <path d="M706 470 C 720 410, 710 360, 680 320 C 735 360, 745 420, 716 484 Z"/></g></g></svg>SplitFree</a>
+  <div class="right">
+    <div class="links"><a href="#funkcje">Funkcje</a><a href="#jak">Jak działa</a><a href="#wersje">Wersje</a><a href="dowody/">Testy i dowody</a><a href="#pobierz">Pobierz</a><a href="https://github.com/DavIT-Futures/SplitFree">GitHub</a></div>
+    <div class="lang" aria-label="Language"><span>PL</span><a href="en/" onclick="try{localStorage.setItem('lang','en')}catch(e){}">EN</a></div>
+  </div>
+</div></nav>
+
+<header class="hero"><div class="grid-bg"></div><div class="wrap">
+  <div class="hero-top">
+    <div class="hero-title">
+      <p class="kicker">Podział wydatków · Android</p>
+      <h1>Kto komu ile, <em>bez</em> <s>abonamentu</s>.</h1>
+    </div>
+    <div class="shots" role="group" tabindex="0" aria-label="Zrzuty ekranu aplikacji">
+    <figure><img src="img/pl-groups.webp" width="640" height="1385" alt="Lista grup z saldem w każdej: Chorwacja, Mieszkanie, Prezent dla Oli i Narty w Alpach." decoding="async"><figcaption>Twoje grupy</figcaption></figure>
+    <figure><img src="img/pl-expenses.webp" width="640" height="1385" alt="Wydatki grupy Chorwacja: kto płacił, ile i w jakiej walucie." decoding="async"><figcaption>Wspólne wydatki</figcaption></figure>
+    <figure><img src="img/pl-new.webp" width="640" height="1385" alt="Nowy wydatek w euro, przeliczony po bieżącym kursie i podzielony po równo na cztery osoby." decoding="async"><figcaption>Podział i waluty</figcaption></figure>
+    <figure><img src="img/pl-balance.webp" width="640" height="1385" alt="Saldo każdej osoby, najkrótsza lista przelewów i podział wydatków na kategorie." decoding="async"><figcaption>Kto komu ile</figcaption></figure>
+  </div>
+    <div class="hero-text">
+      <p class="lead">SplitFree liczy wspólne wydatki na wyjeździe, w mieszkaniu i przy prezentach. Dopisujesz, kto zapłacił, a aplikacja pokazuje najkrótszą drogę do rozliczenia. Za darmo, bez reklam, bez limitu wydatków dziennie.</p>
+      <div class="cta"><a class="btn primary" href="https://github.com/DavIT-Futures/SplitFree/releases/latest/download/SplitFree.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Pobierz APK</a><a class="btn ghost" href="#wersje">Co nowego w 1.2.4</a></div>
+      <ul class="facts"><li>v<b>1.2.4</b></li><li><b>0</b> reklam</li><li><b>∞</b> wydatków</li><li>offline</li><li>PL · EN</li><li>open source</li></ul>
+    </div>
+  </div>
+</div></header>
+
+<section id="funkcje" class="alt"><div class="wrap">
+  <div class="label">Funkcje</div>
+  <h2>Co już umie</h2>
+  <p class="sub">Wszystko, czego potrzebujesz, żeby po wyjeździe nikt nie musiał liczyć w Excelu.</p>
+  <div class="feats"><div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.8"/><path d="M15.5 14.2A5.5 5.5 0 0121.5 20"/></svg><span>01</span></div><h3>Grupy na wszystko</h3><p>Wyjazd, mieszkanie, wspólny prezent. Każda grupa ma swoje osoby i walutę.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 12l6.4-6.4"/></svg><span>02</span></div><h3>Podział co do grosza</h3><p>Po równo, procentowo albo dowolnymi kwotami. Grosze z zaokrąglenia rozkładają się uczciwie, suma zawsze się zgadza.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg><span>03</span></div><h3>Kto komu ile</h3><p>Udowodnione minimum przelewów, żeby wszyscy wyszli na zero. Spłatę zapisujesz jednym dotknięciem.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5a15 15 0 0120 0M5.5 12a10 10 0 0113 0M9 15.5a5 5 0 016 0"/><circle cx="12" cy="19" r="1"/><path d="M3 3l18 18"/></svg><span>04</span></div><h3>Działa offline</h3><p>Dane są w telefonie. Wydatek dopiszesz w górach, na łodzi i w samolocie.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 01-.5-10A6 6 0 0118 9a4.5 4.5 0 01-1 9H7z"/></svg><span>05</span></div><h3>Wspólne grupy w chmurze</h3><p>Logowanie linkiem z e-maila, bez hasła. Każdy dopisuje wydatki u siebie, a salda zgadzają się na wszystkich telefonach, także po powrocie z miejsca bez zasięgu.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg><span>06</span></div><h3>Zaproszenia linkiem lub kodem</h3><p>Wyślij link albo 8-znakowy kod, znajomy dołącza i wskazuje, kim jest w grupie. Grupę widzą tylko osoby z zaproszeniem.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9h9a9 9 0 11-9-9z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/></svg><span>07</span></div><h3>Edycja, kategorie, udziały</h3><p>Zmieniasz każdy wydatek, dzielisz też w udziałach (2 noce i 1 noc), a kategoria podpowiada się sama z nazwy. Na ekranie grupy widać, na co poszły pieniądze.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg><span>08</span></div><h3>Wiele walut</h3><p>Wydatek w euro, forintach czy dolarach w grupie liczonej w złotych. Kurs pobiera się sam: bieżący rynkowy dla dzisiejszych wydatków, a dla starszych kurs banków centralnych z tego dnia (bez internetu: ostatni zapisany). Możesz też wpisać kurs z wyciągu. Salda i rozliczenie w walucie grupy, co do grosza.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1.2-1.7-2-3-2-1.9 0-3 1-3 2.3 0 3 6 1.6 6 4.5 0 1.4-1.3 2.4-3 2.4-1.5 0-2.7-.8-3.1-2M12 6v1.5M12 16.7v1.3"/></svg><span>09</span></div><h3>Za darmo, bez limitów</h3><p>Bez reklam, bez limitu wydatków dziennie, bez płatnej wersji „Pro”.</p></div>
+<div class="feat"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 4-3 7-6 8"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/></svg><span>10</span></div><h3>Polski i angielski</h3><p>Język i motyw (jasny, ciemny, jak w telefonie) zmieniasz w Więcej.</p></div></div>
+  <h3 class="group">W drodze</h3>
+  <div class="feats"><div class="feat soon"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>w drodze</span></div><h3>Zdjęcia paragonów</h3><p>Zdjęcie paragonu przy wydatku, widoczne dla całej grupy.</p></div>
+<div class="feat soon"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg><span>w drodze</span></div><h3>Eksport i statystyki</h3><p>CSV, PDF i wykresy: na co poszły pieniądze.</p></div></div>
+</div></section>
+
+<section id="jak"><div class="wrap">
+  <div class="label">Jak działa</div>
+  <h2>Od paragonu do zera</h2>
+  <p class="sub">Każda kwota jest liczbą całkowitą w groszach, więc nic się nie gubi przy dzieleniu. Spłata to po prostu wydatek „od A dla B”, więc ta sama matematyka liczy salda i rozliczenia.</p>
+  <div class="chain">
+    <div class="node"><span class="k">01</span><h4>Grupa</h4><p>Nazwa, waluta i osoby, także te bez telefonu.</p></div>
+    <div class="node"><span class="k">02</span><h4>Wydatek</h4><p>Za co, ile i kto płacił.</p></div>
+    <div class="node"><span class="k">03</span><h4>Podział</h4><p>Między wybrane osoby; grosze z zaokrąglenia rozdzielone uczciwie.</p></div>
+    <div class="node"><span class="k">04</span><h4>Saldo</h4><p>Ile kto jest na plusie, a ile na minusie.</p></div>
+    <div class="node"><span class="k">05</span><h4>Rozliczenie</h4><p>Najmniej przelewów do zera i spłata jednym dotknięciem.</p></div>
+  </div>
+  <div class="panes">
+    <div class="pane"><h4>Twoje dane</h4><p class="note">Grupy i wydatki są w telefonie (SQLite). Wspólne grupy w chmurze (Supabase) widzą tylko osoby, które dołączyły kodem zaproszenia.</p></div>
+    <div class="pane"><h4>Pod spodem</h4><p class="note">Expo i React Native, TypeScript, Expo Router, SQLite, testy Jest dla każdej złotówki. Ta sama architektura co <a href="https://davit-futures.github.io/SafetyStop/">SafetyStop</a>.</p></div>
+    <div class="pane"><h4>Aktualizacje</h4><p class="note">Wersja <b>1.2.4</b> = APK 1.2.0 + aktualizacje w tle. Nowy APK jest potrzebny tylko przy zmianach natywnych.</p></div>
+  </div>
+</div></section>
+
+<section id="dowody" class="alt"><div class="wrap">
+  <div class="label">Testy i dowody</div>
+  <h2>Musi się zgadzać co do grosza</h2>
+  <p class="sub">Dowody matematyczne, dziesiątki tysięcy sprawdzonych przypadków, przykłady przed i po uproszczeniu rozliczeń oraz zrzuty ekranu z działającej aplikacji.</p>
+  <a class="btn primary" href="dowody/">Zobacz testy i dowody →</a>
+</div></section>
+
+<section id="wersje"><div class="wrap">
+  <div class="label">Wersje</div>
+  <h2>Historia wersji</h2>
+  <p class="sub">Każda wersja z listą funkcji i commitami. „Nowy APK” wymaga instalacji, „aktualizacja w tle” przychodzi sama po uruchomieniu aplikacji.</p>
+  <div class="timeline"><article class="release" id="v1.2.4"><div class="dot"></div>
+    <div class="rhead"><h3>1.2.4</h3><span class="tag update">aktualizacja w tle</span><span class="tag current">aktualna</span><span class="rdate">25 grudnia 2026</span></div>
+    <p class="rtitle">Nowy adres strony</p>
+    <ul class="rfeat"><li>Strona SplitFree ma własny adres: splitfree.davit.com.pl. Nowe zaproszenia do grup prowadzą pod ten adres, a wysłane wcześniej działają dalej</li></ul>
+    <details><summary>41 commitów</summary><ul class="commits"><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/bbbfafe7059a8559168185da69d1d50c715403d3"><code>bbbfafe</code></a> <span class="when">2026-12-25 18:29</span> Website address in the footer and as canonical link, README at 1.2.4 </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/9d17e4bc50ea48ac6886965e57571b6ab3bc5986"><code>9d17e4b</code></a> <span class="when">2026-12-25 18:08</span> 1.2.4: Website moves to splitfree.davit.com.pl </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/950cb3330a90a059471ce327dc8b143102907255"><code>950cb33</code></a> <span class="when">2026-12-25 17:53</span> Supabase: check the mail password and the review account&#39;s sign-in </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/8d80bbe0713cd6ce269abb35736fa79b901ba274"><code>8d80bbe</code></a> <span class="when">2026-12-25 17:20</span> Revert Google sign-in: e-mail link only </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/ff6579701c03388bc8cf4e0faadcee04f91c3447"><code>ff65797</code></a> <span class="when">2026-12-25 17:13</span> Google sign-in next to the e-mail link (shown once the server has it on) </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/b1c5843a469b2c91147b05b2f33ffd641f4fb2f9"><code>b1c5843</code></a> <span class="when">2026-12-25 16:56</span> Supabase: fix lint, accept a Google app password pasted with spaces </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/b160deb0eb7770ac622a8110af33d4fb4a17475a"><code>b160deb</code></a> <span class="when">2026-12-25 16:56</span> Supabase: default mail server settings, only SMTP_PASS is a secret </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/06f42d5fa3d75e9ef6c0dd1611c6281695e82915"><code>06f42d5</code></a> <span class="when">2026-12-25 16:34</span> Google Play: send production builds to the internal testing track (EAS Submit) </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/598549f4592bb5752b8b083c2dd760e3b9a48cc1"><code>598549f</code></a> <span class="when">2026-12-25 14:41</span> Google Play: store graphics and README section </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/2094a25dc38f541a0bf3708155e1a83505f36bfa"><code>2094a25</code></a> <span class="when">2026-12-25 14:38</span> 1.2.3: Account deletion, privacy policy, no APK offer in the Google Play build <span class="tag cloud">chmura</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/88a299ccc1ca0c08b72c0160aceed6535d9844bd"><code>88a299c</code></a> <span class="when">2026-12-23 09:35</span> Add unit test for percent parsing, validation, and distribution </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/8eb35e2c2b71a113a782704b04fc9c2a3ed21c92"><code>8eb35e2</code></a> <span class="when">2026-12-22 07:18</span> Website: four dark app screenshots at the top of the home page </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/3282148b1e7c1717f78cc9de173dc9b7b9ef26bd"><code>3282148</code></a> <span class="when">2026-12-21 13:30</span> test(balance): verify pairwiseDebts nets reciprocal debts and ignores self-shares and zeros </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/17fb0b6fd8d605bc16bdc760a942e69f1477b226"><code>17fb0b6</code></a> <span class="when">2026-12-21 09:22</span> test(money): verify zero, trailing decimal, unsafe integer, and English currency formatting </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/352a630bdbe4298d52047f2298469f95a5254aa7"><code>352a630</code></a> <span class="when">2026-12-19 10:58</span> 1.2.2: A more contrasting group header </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/6ee9e23363d83ae802c9f3fb5db05442c3f7b7a8"><code>6ee9e23</code></a> <span class="when">2026-12-19 07:33</span> 1.2.1: Groups first in the bottom menu </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/5ee0d6c6fdb00dd4ee4d180fa348e920ccd8fc9d"><code>5ee0d6c</code></a> <span class="when">2026-12-19 07:10</span> 1.2.0: New app icon <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/18603e8b08aa2becf01fe78aea9aeee377d8e2f0"><code>18603e8</code></a> <span class="when">2026-12-19 07:09</span> 1.1.7: Groups tab and live sync <span class="tag cloud">chmura</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/b46a60618579d6df5f0f3ca2218154375b2762ed"><code>b46a606</code></a> <span class="when">2026-12-17 17:17</span> 1.1.6: Rename a group and a new header <span class="tag cloud">chmura</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/920ea3e8453e4a3adb0a1a311626ff5a67dfd793"><code>920ea3e</code></a> <span class="when">2026-12-17 15:58</span> 1.1.5: The app works on one group </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/748a01299195b49c884c0a6e5719b4723c9e0ea0"><code>748a012</code></a> <span class="when">2026-12-17 08:24</span> 1.1.4: Bottom menu everywhere and Activity </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/f8b2d386b2c9cdd89e5c0b1f3d22075fd61a4621"><code>f8b2d38</code></a> <span class="when">2026-12-17 08:07</span> 1.1.3: Buttons above the Android navigation bar </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/d3e5e85fb4d96d3a394748e65aa5c60105b71100"><code>d3e5e85</code></a> <span class="when">2026-12-17 08:03</span> Supabase: SplitFree sign-in e-mails (PL + EN), optional own SMTP </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/89172c1b526973d48ad967898520c364ddb13523"><code>89172c1</code></a> <span class="when">2026-12-17 07:45</span> 1.1.2: Current exchange rates </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/196cbe6bea58c56ade70b8e696faa06a3e85c70b"><code>196cbe6</code></a> <span class="when">2026-12-17 07:17</span> 1.1.1: Multiple currencies <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/1312912a4df1921c66527c4d84b5162a23f7aa8d"><code>1312912</code></a> <span class="when">2026-12-17 06:42</span> 1.1.1: Expenses in other currencies </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/dda684bd21318d4383701003e5483beecb493931"><code>dda684b</code></a> <span class="when">2026-12-17 06:26</span> Release APK: refresh the notes of an existing release too </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/ff4b4c6b027b3abc8ec80da8098b87974835a81c"><code>ff4b4c6</code></a> <span class="when">2026-12-17 06:15</span> Polish and English everywhere: README.en.md, CHANGELOG.en.md, bilingual APK notes </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/f9b220d2018e54902080c6f17974df122aaa5505"><code>f9b220d</code></a> <span class="when">2026-12-17 04:35</span> 1.1.0: Smaller APK for the first install <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/25452fac9f42c20efceed091c18c453ea2b8a391"><code>25452fa</code></a> <span class="when">2026-12-17 04:35</span> 1.0.4: Updates while the app is open, smaller JS bundle <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/fd74293e1c92f6770f8dd46c395ad2a2a443100c"><code>fd74293</code></a> <span class="when">2026-12-16 14:34</span> Make the expense edit test independent of share order </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/d42c02355676e470e42126495274eadacd4a7f6c"><code>d42c023</code></a> <span class="when">2026-12-16 14:30</span> 1.0.3: Edit expenses, categories, shares split, people <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/2e1ee5a1688eb11e4782f8b230d5390cf5a6063f"><code>2e1ee5a</code></a> <span class="when">2026-12-16 13:53</span> Fix sync timestamp test without PostgreSQL (mock expo-sqlite for the whole file) <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/614d3c64f99e417788fbefcc8337c9b73ad7a444"><code>614d3c6</code></a> <span class="when">2026-12-16 13:50</span> 1.0.2: Shared groups in the cloud <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/33da3c9c40f412055bdf1ac28447b018d2e360ef"><code>33da3c9</code></a> <span class="when">2026-12-16 13:34</span> Fix project website URL: GitHub Pages path is case-sensitive (/SplitFree/) </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/bc237c5571210272180605a4fe0f3f103035a434"><code>bc237c5</code></a> <span class="when">2026-12-16 09:22</span> 1.0.1: Percent and exact splits, proven fewest transfers, tests and proofs page </li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/18357c29ed5050274b9a311274da36521b0cf9cd"><code>18357c2</code></a> <span class="when">2026-12-16 08:55</span> 1.0.0: Version 1.0.0 and project website <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/cb25ecfb6dd541a95a7f30673f7ea28f9272c070"><code>cb25ecf</code></a> <span class="when">2026-12-16 07:36</span> Supabase: project config for the app <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/822f780724b43b7e4f2df721c41d5b896a26379a"><code>822f780</code></a> <span class="when">2026-12-16 07:35</span> Supabase cloud: schema and provisioning <span class="tag cloud">chmura</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/c182f935f7b665c7949e2e490b6274ac928ca4e3"><code>c182f93</code></a> <span class="when">2026-12-16 07:34</span> Link the EAS project in app.json <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SplitFree/commit/6e3e1b0c95b9f4ad32167bc59463906512f6d591"><code>6e3e1b0</code></a> <span class="when">2026-12-15 09:36</span> 0.1.0: App skeleton based on SafetyStop </li></ul></details>
+  </article>
+<article class="release" id="v1.2.3"><div class="dot"></div>
+    <div class="rhead"><h3>1.2.3</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">25 grudnia 2026</span></div>
+    <p class="rtitle">Usuwanie konta i polityka prywatności</p>
+    <ul class="rfeat"><li>Usunięcie konta w aplikacji (Więcej → Konto i synchronizacja) i na stronie: znika konto i grupy, do których nikt inny nie dołączył, a we wspólnych grupach zostają wydatki bez twojego imienia</li><li>Polityka prywatności po polsku i angielsku, link w Więcej i na ekranie konta</li><li>Przygotowanie do Google Play: wersja ze sklepu nie proponuje pobrania APK</li></ul>
+    
+  </article>
+<article class="release" id="v1.2.2"><div class="dot"></div>
+    <div class="rhead"><h3>1.2.2</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">19 grudnia 2026</span></div>
+    <p class="rtitle">Wyraźniejszy nagłówek grupy</p>
+    <ul class="rfeat"><li>Nagłówek bieżącej grupy to teraz pełny pasek w kolorze grupy z ciemnym, pogrubionym tekstem, tak samo kontrastowy w jasnym i ciemnym motywie</li><li>Nad nazwą napis „Grupa”, inicjały na ciemnym kafelku, większa nazwa</li></ul>
+    
+  </article>
+<article class="release" id="v1.2.1"><div class="dot"></div>
+    <div class="rhead"><h3>1.2.1</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">19 grudnia 2026</span></div>
+    <p class="rtitle">Grupy na początku menu</p>
+    <ul class="rfeat"><li>Przycisk Grupy jest teraz pierwszy w dolnym menu, po lewej</li></ul>
+    
+  </article>
+<article class="release" id="v1.2.0"><div class="dot"></div>
+    <div class="rhead"><h3>1.2.0</h3><span class="tag build">nowy APK · build 4</span><span class="rdate">19 grudnia 2026</span></div>
+    <p class="rtitle">Nowa ikona aplikacji</p>
+    <ul class="rfeat"><li>Nowa ikona: złota moneta z dolarem jako słońce nad morzem i palma, czyli wspólne wydatki na wakacjach</li><li>Ikona dopasowuje się do kształtu ikon w telefonie, a w Androidzie 13+ także do motywu (ikony tematyczne)</li><li>Zawiera wszystko z wersji 1.1.1–1.1.7</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.7"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.7</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">19 grudnia 2026</span></div>
+    <p class="rtitle">Zakładka Grupy i synchronizacja na żywo</p>
+    <ul class="rfeat"><li>Nowy przycisk Grupy w dolnym menu: lista grup, zmiana grupy, nowa grupa i dołączanie kodem zawsze jednym dotknięciem</li><li>Synchronizacja ciągła: każda zmiana idzie do chmury od razu po zapisie, a zmiany znajomych we wspólnej grupie pojawiają się na żywo, bez odświeżania</li><li>Dodatkowo synchronizacja co 10 sekund, po powrocie do aplikacji i ponawianie po utracie sieci</li></ul>
+    
+  </article><details class="older"><summary>Starsze wersje (12)</summary><article class="release" id="v1.1.6"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.6</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">17 grudnia 2026</span></div>
+    <p class="rtitle">Zmiana nazwy grupy i nowy nagłówek</p>
+    <ul class="rfeat"><li>Założyciel grupy może zmienić jej nazwę (ołówek w nagłówku); we wspólnej grupie nowa nazwa pojawia się u wszystkich, a chmura pilnuje, żeby nikt inny jej nie zmienił</li><li>Nowy nagłówek grupy: kolorowy kafelek z inicjałami, duża nazwa i pod nią liczba osób, waluta i czy grupa jest wspólna</li><li>Kafelki grup także na liście grup</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.5"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.5</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">17 grudnia 2026</span></div>
+    <p class="rtitle">Aplikacja w kontekście grupy</p>
+    <ul class="rfeat"><li>Najpierw wybierasz grupę, a cała aplikacja pokazuje potem tylko ją; wybór jest zapamiętany, więc przy następnym uruchomieniu od razu widzisz swoją grupę</li><li>Nazwa grupy dużą czcionką w nagłówku; stuknięcie w nią przełącza grupę, zakłada nową albo dołącza kodem</li><li>Dolne menu dla grupy: Wydatki, Saldo (kto komu ile, na co poszło), Osoby (imiona, zaproszenia) i Więcej (konto, język, motyw)</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.4"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.4</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">17 grudnia 2026</span></div>
+    <p class="rtitle">Stałe menu na dole i Aktywność</p>
+    <ul class="rfeat"><li>Dolne menu z 4 przyciskami (Grupy, Aktywność, Konto, Więcej) jest widoczne na każdym ekranie, także w grupie i przy dodawaniu wydatku; chowa się, gdy piszesz na klawiaturze</li><li>Nowa zakładka Aktywność: najnowsze wydatki i spłaty ze wszystkich grup, dotknięcie otwiera wydatek</li><li>Konto i synchronizacja ma własną zakładkę zamiast pozycji w „Więcej”</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.3"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.3</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">17 grudnia 2026</span></div>
+    <p class="rtitle">Przyciski nad paskiem nawigacji Androida</p>
+    <ul class="rfeat"><li>Dolne przyciski (np. „Zapisz” przy wydatku, „+ Wydatek” w grupie) i końce list nie chowają się już pod 3 przyciskami nawigacji Androida ani pod paskiem gestów</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.2"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.2</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">17 grudnia 2026</span></div>
+    <p class="rtitle">Bieżące kursy walut</p>
+    <ul class="rfeat"><li>Wydatek z dzisiejszą datą dostaje kurs bieżący z rynku (Coinbase, darmowe API bez klucza), aktualny w chwili dodawania, z godziną pobrania</li><li>Starsze wydatki dalej dostają kurs banków centralnych z dnia wydatku (Frankfurter), a gdy kurs bieżący jest niedostępny, aplikacja bierze ostatni kurs banku centralnego</li><li>Dalej działa offline (ostatni zapisany kurs) i zawsze możesz wpisać własny</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.1"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.1</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">17 grudnia 2026</span></div>
+    <p class="rtitle">Wiele walut</p>
+    <ul class="rfeat"><li>Wydatek w innej walucie niż waluta grupy: wybierz EUR, USD, HUF albo wpisz dowolny kod</li><li>Kurs z dnia wydatku pobiera się sam (Frankfurter, kursy banków centralnych); bez internetu podpowiada ostatni zapisany, a zawsze możesz wpisać własny, np. z wyciągu</li><li>Wydatek zostaje w swojej walucie, a salda, „Na co poszło” i rozliczenie liczą się w walucie grupy, co do grosza i tak samo na każdym telefonie</li><li>Nowy dowód na stronie „Testy i dowody”: przykład z trzema walutami i 20 000 losowych przeliczeń</li></ul>
+    
+  </article>
+<article class="release" id="v1.1.0"><div class="dot"></div>
+    <div class="rhead"><h3>1.1.0</h3><span class="tag build">nowy APK · build 3</span><span class="rdate">17 grudnia 2026</span></div>
+    <p class="rtitle">Mniejszy APK</p>
+    <ul class="rfeat"><li>Mniejszy plik do pobrania przy pierwszej instalacji: tylko potrzebne ikony, skompresowany kod i biblioteki, usunięte nieużywane klasy i zasoby</li><li>Zawiera wszystko z wersji 1.0.1–1.0.4</li></ul>
+    
+  </article>
+<article class="release" id="v1.0.4"><div class="dot"></div>
+    <div class="rhead"><h3>1.0.4</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">17 grudnia 2026</span></div>
+    <p class="rtitle">Aktualizacje w trakcie używania</p>
+    <ul class="rfeat"><li>Nowa wersja pobiera się w tle także wtedy, gdy aplikacja jest otwarta (co 30 minut i po powrocie do aplikacji), a pasek u góry pozwala ją od razu uruchomić</li><li>Gdy wyjdzie nowy APK, pasek u góry podaje link do pobrania</li><li>Mniej danych: aplikacja ładuje tylko jeden zestaw ikon zamiast kilkunastu, więc kod jest mniejszy o 1 MB, a sprawdzanie aktualizacji, gdy nic nowego nie ma, to jedno małe zapytanie</li></ul>
+    
+  </article>
+<article class="release" id="v1.0.3"><div class="dot"></div>
+    <div class="rhead"><h3>1.0.3</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">16 grudnia 2026</span></div>
+    <p class="rtitle">Edycja wydatków, kategorie i udziały</p>
+    <ul class="rfeat"><li>Dotknij wydatku, żeby zmienić kwotę, płacącego, podział, datę, kategorię albo notatkę; kosz w rogu usuwa</li><li>Podział w udziałach, np. 2 noce i 1 noc</li><li>Kategorie z ikonami, podpowiadane z nazwy wydatku („Paliwo Orlen” → Paliwo), i podsumowanie „Na co poszło” na ekranie grupy</li><li>Data wydatku (Dziś, Wczoraj albo dowolna) i notatka</li><li>Osoby w grupie: zmiana imienia i dodawanie nowych, także we wspólnych grupach</li></ul>
+    
+  </article>
+<article class="release" id="v1.0.2"><div class="dot"></div>
+    <div class="rhead"><h3>1.0.2</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">16 grudnia 2026</span></div>
+    <p class="rtitle">Wspólne grupy w chmurze</p>
+    <ul class="rfeat"><li>Logowanie linkiem z e-maila, bez hasła (Więcej → Konto i synchronizacja)</li><li>Udostępnianie grupy ikoną chmurki i zaproszenia linkiem albo 8-znakowym kodem; po dołączeniu wybierasz, kim jesteś w grupie</li><li>Synchronizacja w tle: wydatki, spłaty i usunięcia trafiają do wszystkich w grupie, a zmiany zrobione bez internetu czekają w telefonie do powrotu sieci</li><li>Usuwanie wydatku przytrzymaniem na liście</li><li>Grupę w chmurze widzą tylko osoby, które do niej dołączyły (sprawdzone testami na prawdziwej bazie z dwoma telefonami i obcą osobą)</li></ul>
+    
+  </article>
+<article class="release" id="v1.0.1"><div class="dot"></div>
+    <div class="rhead"><h3>1.0.1</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">16 grudnia 2026</span></div>
+    <p class="rtitle">Podział procentowy i dowolny, minimum przelewów</p>
+    <ul class="rfeat"><li>Wydatek dzielisz po równo, procentowo albo dowolnymi kwotami; aplikacja pilnuje, żeby suma się zgadzała</li><li>Rozliczenie z udowodnioną najmniejszą liczbą przelewów i podpowiedź, ile przelewów było przed uproszczeniem</li><li>Strona „Testy i dowody” z matematyką, przykładami przed i po oraz zrzutami ekranu</li></ul>
+    
+  </article>
+<article class="release" id="v1.0.0"><div class="dot"></div>
+    <div class="rhead"><h3>1.0.0</h3><span class="tag build">nowy APK · build 2</span><span class="rdate">16 grudnia 2026</span></div>
+    <p class="rtitle">Pierwsza wersja</p>
+    <ul class="rfeat"><li>Grupy z osobami i walutą</li><li>Wydatki dzielone po równo między wybrane osoby</li><li>Saldo grupy i podpowiedź, kto komu ile ma oddać, zapisanie spłaty jednym dotknięciem</li><li>Działa offline, dane w telefonie (SQLite)</li><li>Polski i angielski, jasny i ciemny motyw</li><li>Strona projektu z historią wersji i linkiem do APK</li></ul>
+    
+  </article></details></div>
+</div></section>
+
+<section id="dev"><div class="wrap">
+  <div class="label">Dla deweloperów</div>
+  <h2>Kod jest otwarty</h2>
+  <div class="two">
+    <div><pre>git clone https://github.com/DavIT-Futures/SplitFree.git
+cd splitfree && npm install
+npx expo start
+npx jest   # testy</pre></div>
+    <div class="side"><p class="note" style="margin-top:0">Commit na <code>main</code> z tagiem w opisie uruchamia GitHub Actions:</p>
+      <p class="note"><span class="tag build">[build]</span> nowy APK w Expo (EAS Build) i wydanie na GitHubie<br><span class="tag update">[update]</span> aktualizacja w tle (EAS Update)<br><span class="tag cloud">[supabase]</span> schemat i ustawienia chmury</p></div>
+  </div>
+</div></section>
+
+<section id="pobierz"><div class="wrap">
+  <div class="label">Pobierz</div>
+  <div class="dlgrid">
+    <div>
+      <h2>Zainstaluj w minutę</h2>
+      <p class="note">Najnowszy APK: wersja 1.2.0 (build 4) + aktualizacje w tle do 1.2.4. Telefony arm64 (praktycznie wszystkie z ostatnich lat).</p>
+      <a class="btn primary" href="https://github.com/DavIT-Futures/SplitFree/releases/latest/download/SplitFree.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Pobierz SplitFree.apk</a>
+    </div>
+    <div>
+      <ol class="steps"><li>Otwórz ten link na telefonie i pobierz plik.</li><li>Otwórz pobrany plik i zezwól przeglądarce na instalację aplikacji z nieznanych źródeł.</li><li>Po uruchomieniu aplikacja sama pobierze najnowszą aktualizację.</li><li>Załóż pierwszą grupę i dopisz pierwszy wydatek.</li></ol>
+      <div class="side" style="margin-top:26px"><h4>iOS</h4><p class="note">Kod działa też na iPhonie, ale instalacja wymaga konta Apple Developer (TestFlight). Na razie tylko Android.</p></div>
+      <div class="side"><h4>Wszystkie wersje</h4><p class="note">Poprzednie APK są w <a href="https://github.com/DavIT-Futures/SplitFree/releases">wydaniach na GitHubie</a>.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <p><b>SplitFree</b> · <a href="https://splitfree.davit.com.pl/">splitfree.davit.com.pl</a> · darmowy podział wydatków · by <a href="https://davit.com.pl">DavIT Futures</a> · <a href="https://github.com/DavIT-Futures/SplitFree">github.com/DavIT-Futures/SplitFree</a></p>
+  <p><a href="prywatnosc/">Polityka prywatności</a> · <a href="usun-konto/">Usuwanie konta</a></p>
+  <p>Strona wygenerowana 2026-12-25 z commita na <code>main</code>.</p>
+</div></footer>
+<script>
+  (function () { var nav = document.getElementById('nav'); function f() { nav.classList.toggle('solid', scrollY > 40); } addEventListener('scroll', f, { passive: true }); f(); })();
+</script>
+</body>
+</html>
