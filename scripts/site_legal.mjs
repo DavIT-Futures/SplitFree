@@ -78,7 +78,7 @@ export function privacyPage(lang, ctx) {
 <h2>Jakie dane i po co</h2>
 <ul>
 <li><b>Dane w telefonie.</b> Grupy, osoby, wydatki, notatki i ustawienia są zapisane na twoim urządzeniu. Nie mamy do nich dostępu, dopóki nie udostępnisz grupy w chmurze.</li>
-<li><b>Konto (nieobowiązkowe).</b> Adres e-mail i losowy identyfikator konta, żeby cię zalogować i połączyć ze wspólnymi grupami.</li>
+<li><b>Konto (nieobowiązkowe).</b> Adres e-mail i losowy identyfikator konta, żeby cię zalogować i połączyć ze wspólnymi grupami. Gdy logujesz się przez Google, dostajemy od Google także imię i nazwisko oraz adres zdjęcia z twojego konta Google. Zapisują się przy koncie, ale aplikacja ich nie używa ani nikomu nie pokazuje. Nie widzimy twojego hasła ani innych danych z konta Google.</li>
 <li><b>Grupy udostępnione w chmurze.</b> Nazwa grupy, imiona lub pseudonimy osób, wydatki i spłaty (nazwa, kwota, waluta, data, kategoria, notatka, kto płacił i za kogo), żeby każdy w grupie widział to samo. Wpisuj tylko to, co może zobaczyć cała grupa.</li>
 <li><b>Dane techniczne aktualizacji.</b> Aplikacja sprawdza, czy jest nowa wersja. Wysyła wtedy losowy identyfikator instalacji, wersję aplikacji i systemu, a po nieudanej aktualizacji także opis błędu.</li>
 <li><b>Kursy walut.</b> Przy wydatku w innej walucie aplikacja pyta o kurs. Wysyła waluty i datę, nigdy kwotę ani nazwę wydatku.</li>
@@ -91,6 +91,7 @@ export function privacyPage(lang, ctx) {
 <ul>
 <li><b>Osoby w twojej wspólnej grupie</b> widzą jej zawartość. Kto ma link lub kod zaproszenia, może dołączyć, więc wysyłaj go tylko znajomym.</li>
 <li><b>Supabase</b> przechowuje konta i wspólne grupy w naszym imieniu, na serwerach w Unii Europejskiej (Irlandia).</li>
+<li><b>Google</b> potwierdza, kim jesteś, jeśli logujesz się przez Google, i wie wtedy, że używasz SplitFree.</li>
 <li><b>Dostawca poczty</b> dostarcza e-maile z linkiem do logowania.</li>
 <li><b>Expo (650 Industries, USA)</b> dostarcza aktualizacje aplikacji.</li>
 <li><b>GitHub (USA)</b> udostępnia tę stronę i listę wersji, a <b>Google</b> czcionki na tej stronie.</li>
@@ -98,7 +99,7 @@ export function privacyPage(lang, ctx) {
 </ul>
 <p>Część tych firm działa poza Europejskim Obszarem Gospodarczym. Przekazywanie danych opiera się wtedy na decyzji Komisji Europejskiej o odpowiednim poziomie ochrony albo na standardowych klauzulach umownych. Danych nie sprzedajemy i nie przekazujemy do celów reklamowych.</p>
 <h2>Bezpieczeństwo</h2>
-<p>Połączenia są szyfrowane (HTTPS). Baza danych przy każdym odczycie i zapisie sprawdza, czy konto należy do grupy. Nie ma haseł, które mogłyby wyciec: logujesz się jednorazowym linkiem.</p>
+<p>Połączenia są szyfrowane (HTTPS). Baza danych przy każdym odczycie i zapisie sprawdza, czy konto należy do grupy. Nie ma haseł, które mogłyby wyciec: logujesz się przez Google albo jednorazowym linkiem.</p>
 <h2 id="usuwanie">Jak długo i jak usunąć dane</h2>
 <p>Dane w chmurze trzymamy, dopóki masz konto. Konto usuniesz w aplikacji (<b>Więcej → Konto i synchronizacja → Usuń konto</b>) albo <a href="${del}">na stronie, bez aplikacji</a>. Wtedy:</p>
 <ul>
@@ -121,7 +122,7 @@ export function privacyPage(lang, ctx) {
 <h2>What data and why</h2>
 <ul>
 <li><b>Data on your phone.</b> Groups, people, expenses, notes and settings are stored on your device. We cannot see them unless you share a group in the cloud.</li>
-<li><b>Account (optional).</b> Your e-mail address and a random account identifier, to sign you in and connect you with shared groups.</li>
+<li><b>Account (optional).</b> Your e-mail address and a random account identifier, to sign you in and connect you with shared groups. When you sign in with Google, we also receive your name and the address of your profile picture from Google. They are stored with the account, but the app does not use them or show them to anyone. We never see your password or other data in your Google account.</li>
 <li><b>Groups shared in the cloud.</b> The group's name, people's names or nicknames, expenses and payments (title, amount, currency, date, category, note, who paid and for whom), so that everyone in the group sees the same. Only enter what the whole group may see.</li>
 <li><b>Technical data for updates.</b> The app checks whether there is a new version. It then sends a random installation identifier, the app and system version and, after a failed update, a description of the error.</li>
 <li><b>Exchange rates.</b> For an expense in another currency the app asks for the rate. It sends the currencies and the date, never the amount or the title of the expense.</li>
@@ -134,6 +135,7 @@ export function privacyPage(lang, ctx) {
 <ul>
 <li><b>People in your shared group</b> see its contents. Anyone with the invite link or code can join, so send it only to friends.</li>
 <li><b>Supabase</b> stores accounts and shared groups on our behalf, on servers in the European Union (Ireland).</li>
+<li><b>Google</b> confirms who you are if you sign in with Google, and then knows that you use SplitFree.</li>
 <li><b>An e-mail provider</b> delivers the messages with the sign-in link.</li>
 <li><b>Expo (650 Industries, USA)</b> delivers app updates.</li>
 <li><b>GitHub (USA)</b> hosts this website and the list of versions, and <b>Google</b> serves the fonts on this website.</li>
@@ -141,7 +143,7 @@ export function privacyPage(lang, ctx) {
 </ul>
 <p>Some of these companies operate outside the European Economic Area. Transfers then rely on a European Commission adequacy decision or on standard contractual clauses. We do not sell data or pass it on for advertising.</p>
 <h2>Security</h2>
-<p>Connections are encrypted (HTTPS). On every read and write the database checks that the account belongs to the group. There are no passwords to leak: you sign in with a one-time link.</p>
+<p>Connections are encrypted (HTTPS). On every read and write the database checks that the account belongs to the group. There are no passwords to leak: you sign in with Google or a one-time link.</p>
 <h2 id="deletion">How long we keep data and how to delete it</h2>
 <p>We keep cloud data for as long as you have an account. Delete the account in the app (<b>More → Account and sync → Delete account</b>) or <a href="${del}">on the website, without the app</a>. Then:</p>
 <ul>

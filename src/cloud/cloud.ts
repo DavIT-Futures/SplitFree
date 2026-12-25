@@ -1,6 +1,7 @@
 /**
  * SplitFree cloud (Supabase): account and shared groups.
- * Sign-in is a magic link from e-mail that opens the app (splitfree://auth).
+ * Sign-in is with Google (in the browser) or a magic link from e-mail; both come
+ * back to the app through splitfree://auth.
  * Nothing leaves the phone until the user signs in and shares a group.
  */
 import 'react-native-url-polyfill/auto';
@@ -8,7 +9,7 @@ import 'react-native-url-polyfill/auto';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import Storage from 'expo-sqlite/kv-store';
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import { onLocalChange } from '@/db/store';
 import { tr } from '@/i18n';
@@ -107,7 +108,45 @@ export async function sendLoginLink(email: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Finishes sign-in from the link in the e-mail (code, or tokens in the fragment). */
+let googleOn = false;
+/** Whether the server has Google sign-in set up (GOOGLE_CLIENT_* secrets, see README); false when offline. */
+export function useGoogleLogin(): boolean {
+  const [on, setOn] = useState(googleOn);
+  useEffect(() => {
+    if (googleOn || !cloud()) return;
+    let mounted = true;
+    fetch(`${config.url}/auth/v1/settings`, { headers: { apikey: config.publishableKey } })
+      .then((r) => r.json())
+      .then((settings: { external?: { google?: boolean } }) => {
+        googleOn = settings.external?.google === true;
+        if (mounted) setOn(googleOn);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+  return on;
+}
+
+/**
+ * Opens Google's sign-in page in the browser, which returns to splitfree://auth?code=….
+ * An account made earlier with an e-mail link and the same address stays the same account.
+ * In the browser rather than the native Google dialog: no native code (works as an
+ * over-the-air update) and no dependence on the certificate the APK is signed with.
+ */
+export async function openGoogleLogin(): Promise<void> {
+  const c = cloud();
+  if (!c) throw new Error(tr('Chmura nie jest skonfigurowana.'));
+  const { data, error } = await c.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: REDIRECT, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+  });
+  if (error) throw error;
+  await Linking.openURL(data.url);
+}
+
+/** Finishes sign-in from Google or the link in the e-mail (code, or tokens in the fragment). */
 export async function completeLogin(url: string): Promise<void> {
   const c = cloud();
   if (!c) throw new Error(tr('Chmura nie jest skonfigurowana.'));

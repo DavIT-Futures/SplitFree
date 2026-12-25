@@ -6,6 +6,7 @@
  *     projects on the account, e.g. SafetyStop, are never touched),
  *   - waits until it runs, applies scripts/supabase/schema.sql,
  *   - turns on e-mail sign-in with a link that opens the app (splitfree://auth),
+ *   - with GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, turns on Google sign-in,
  *   - sets SplitFree e-mail subjects/texts (PL + EN) and, with the SMTP_PASS secret, own SMTP,
  *   - with PLAY_REVIEW_PASSWORD, keeps the account Google Play's reviewers sign in with,
  *   - checks on a throwaway account that deleting an account really deletes it,
@@ -107,6 +108,21 @@ async function setupAuth(ref) {
     mailer_otp_exp: 3600,
   });
   console.log('E-mail sign-in with a link to the app: on.');
+}
+
+// Google sign-in: an OAuth client of type "Web application" (README, Chmura) whose redirect
+// URI is the address printed below. The app shows its Google button once this is on.
+async function setupGoogle(ref) {
+  const id = process.env.GOOGLE_CLIENT_ID?.trim();
+  const secret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  if (!id || !secret) return console.log('No GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET secrets: Google sign-in unchanged.');
+  if (!id.endsWith('.apps.googleusercontent.com')) throw new Error('GOOGLE_CLIENT_ID should end with .apps.googleusercontent.com');
+  await api('PATCH', `/v1/projects/${ref}/config/auth`, {
+    external_google_enabled: true,
+    external_google_client_id: id,
+    external_google_secret: secret,
+  });
+  console.log(`Google sign-in: on, redirect URI https://${ref}.supabase.co/auth/v1/callback`);
 }
 
 // Own SMTP server, so that anyone gets the sign-in e-mail (Supabase's own mailer
@@ -225,6 +241,7 @@ await waitHealthy(ref);
 await sql(ref, readFileSync('scripts/supabase/schema.sql', 'utf8'));
 console.log('Database schema: applied.');
 await setupAuth(ref).catch((e) => console.log(`::warning::Sign-in settings: ${e.message}`));
+await setupGoogle(ref).catch((e) => console.log(`::warning::Google sign-in: ${e.message}`));
 await setupSmtp(ref).catch((e) => console.log(`::warning::SMTP: ${e.message}`));
 await setupEmails(ref).catch((e) => console.log(`::warning::E-mail texts (need own SMTP on free projects?): ${e.message}`));
 const previous = JSON.parse(readFileSync(CONFIG, 'utf8'));
@@ -243,7 +260,7 @@ const priv = await sql(
 console.log(`Privileges: ${JSON.stringify(priv)}`);
 const okPriv = priv?.[0]?.auth_insert === true && priv?.[0]?.anon_read === false && priv?.[0]?.anon_groups === false;
 const settings = await fetch(`${config.url}/auth/v1/settings`, { headers: pub }).then((r) => r.json());
-console.log(`Sign-in: e-mail ${settings.external?.email ? 'on' : 'OFF'}, sign-up ${settings.disable_signup ? 'OFF' : 'on'}`);
+console.log(`Sign-in: e-mail ${settings.external?.email ? 'on' : 'OFF'}, Google ${settings.external?.google ? 'on' : 'off'}, sign-up ${settings.disable_signup ? 'OFF' : 'on'}`);
 if (!okPriv || rest.status === 200) process.exit(1);
 await setupReviewer(ref).catch((e) => console.log(`::warning::Review account: ${e.message}`));
 await checkAccountDeletion(ref, config);

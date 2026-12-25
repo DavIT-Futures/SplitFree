@@ -8,7 +8,7 @@ import { Button, s } from '@/components/ui';
 import { tr } from '@/i18n';
 import { colors } from '@/theme';
 
-/** Opened by the sign-in link from the e-mail (splitfree://auth?code=…). */
+/** Opened after Google sign-in or by the link from the e-mail (splitfree://auth?code=…). */
 export default function AuthScreen() {
   const params = useLocalSearchParams<{ code?: string; error_description?: string }>();
   const url = Linking.useURL();
@@ -38,7 +38,7 @@ export default function AuthScreen() {
         <>
           <Text style={s.title}>{tr('Nie udało się zalogować')}</Text>
           <Text style={[s.muted, { textAlign: 'center' }]}>{error}</Text>
-          <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Link z maila działa raz i przez godzinę. Wyślij nowy w Więcej → Konto.')}</Text>
+          <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Spróbuj jeszcze raz w Więcej → Konto. Link z maila działa raz i przez godzinę.')}</Text>
           <Button title={tr('Konto')} onPress={() => router.replace('/account')} />
         </>
       ) : (
