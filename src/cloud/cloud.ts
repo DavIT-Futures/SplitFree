@@ -20,7 +20,7 @@ export const REDIRECT = 'splitfree://auth';
 
 /**
  * Google Play's reviewers cannot open our e-mails, so this one account signs in
- * with a password (made by scripts/supabase_provision.mjs, see docs/google-play.md).
+ * with a password (made by scripts/supabase_provision.mjs, see README, Google Play).
  */
 export const REVIEW_EMAIL = 'play.review@davit.com.pl';
 

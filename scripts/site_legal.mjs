@@ -5,7 +5,7 @@
  *   /usun-konto/, /en/delete-account/   deletion without the app
  *
  * When the app starts to collect or send something new, update the policy, its
- * date and the "Data safety" answers in docs/google-play.md together.
+ * date and the "Data safety" form in Play Console together.
  */
 const UPDATED = { pl: '25 grudnia 2026', en: '25 December 2026' };
 const MAIL = 'davit.futures@gmail.com';

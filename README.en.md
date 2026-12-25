@@ -6,7 +6,7 @@
 
 A free Android (and iOS) app for splitting expenses with friends, an alternative to Splitwise: no ads, no daily expense limits and more features. [Version history](CHANGELOG.en.md)
 
-## Status (version 1.2.2)
+## Status (version 1.2.3)
 
 - ✅ Groups with people and a currency (PLN, EUR, USD, GBP, CHF, CZK, NOK, SEK)
 - ✅ Expenses split equally between chosen people (rounding cents shared out fairly)
@@ -19,6 +19,7 @@ A free Android (and iOS) app for splitting expenses with friends, an alternative
 - ✅ Edit and delete expenses, split by shares, categories guessed from the title, date and note, "Where the money went", rename and add people (1.0.3)
 - ✅ Updates while the app is open: "New version ready" bar and a link to a new APK (1.0.4)
 - ✅ Smaller APK: R8, compressed code and libraries (1.1.0)
+- ✅ Delete your account in the app and on the [website](https://davit-futures.github.io/SplitFree/en/delete-account/), [privacy policy](https://davit-futures.github.io/SplitFree/en/privacy/) (1.2.3)
 - ⏳ Receipt photos
 - ✅ Cloud schema in Supabase (groups, people, expenses, RLS, invite codes) and a workflow that creates the project
 - ✅ Sign-in with an email link, shared cloud groups synced in the background, invites by link or code (1.0.2)
@@ -92,3 +93,11 @@ node scripts/changelog_md.mjs --check   # CHANGELOG.md + CHANGELOG.en.md from sr
 - The fingerprint-based `runtimeVersion` keeps an update away from an incompatible build. Before publishing, the "EAS update" workflow checks that a finished APK with the same fingerprint exists and stops with an error if not (unless the same commit has `[build]`).
 - The app checks for updates at start-up (expo-updates, `ON_LOAD`), then every 30 minutes and when you come back to it (`src/components/LiveUpdateBanner.tsx`). A downloaded update shows a "Restart" bar, a new APK on GitHub Releases a "Download" bar.
 - Little data: updates arrive as a Hermes bytecode diff against the previous one (EAS Update bundle diffing, default since SDK 56; since SDK 58 the build also uploads the APK's bundle, so even the first update after install is a diff). Files (icons, fonts) already in the APK aren't downloaded again. APK (since 1.1.0): arm64 only, R8 (minify + shrinkResources), compressed JS bundle (`enableBundleCompression`) and compressed `.so` libraries (`useLegacyPackaging`), which shrinks the download at the cost of a slightly slower first start and more space after install. Icons are imported one set at a time (`@expo/vector-icons/Ionicons`), because importing from `@expo/vector-icons` pulls in every set (3.9 MB of fonts).
+
+### Google Play
+
+- AAB file for the store: *Actions → EAS build → Run workflow*, platform `android`, profile `production`. Raise `versionCode` in `app.json` before every further build.
+- EAS Update channels: `preview` = APK from the website, `production` = Google Play. The "EAS update" workflow publishes to both. Only the website APK offers a newer APK (`offersApk` in `src/updates.ts`), because Google Play forbids apps to install themselves from outside the store.
+- Account for Google's reviewers: `play.review@davit.com.pl`, the only one with a password. The password is in the `PLAY_REVIEW_PASSWORD` secret; the "Supabase" workflow creates the account and checks every 3 days that it exists.
+- Store graphics are in `store/google-play/` (`scripts/store_graphics.cjs`).
+- Deleting an account: `delete_my_account()` in `schema.sql`. The "Supabase" workflow checks it on a throwaway account every time the schema is applied.

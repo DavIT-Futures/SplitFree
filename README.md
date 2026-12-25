@@ -6,7 +6,7 @@
 
 Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alternatywa dla Splitwise: bez reklam, bez limitów wydatków dziennie i z większą liczbą funkcji. [Historia wersji](CHANGELOG.md)
 
-## Stan (wersja 1.2.2)
+## Stan (wersja 1.2.3)
 
 - ✅ Grupy z osobami i walutą (PLN, EUR, USD, GBP, CHF, CZK, NOK, SEK)
 - ✅ Wydatki dzielone po równo między wybrane osoby (grosze z zaokrąglenia rozdzielane uczciwie)
@@ -26,6 +26,7 @@ Darmowa aplikacja na Androida (i iOS) do dzielenia wydatków ze znajomymi, alter
 - ✅ Stałe dolne menu na każdym ekranie (1.1.4); aplikacja w kontekście wybranej grupy: nazwa grupy w nagłówku, zakładki Wydatki, Saldo, Osoby, Więcej (1.1.5); zmiana nazwy grupy przez założyciela, nagłówek z kafelkiem grupy (1.1.6), kontrastowy pasek w kolorze grupy (1.2.2); zakładka Grupy w dolnym menu (1.1.7, pierwsza od 1.2.1)
 - ✅ Synchronizacja ciągła: wysyłka zaraz po każdej zmianie, zmiany innych na żywo (Supabase Realtime), co 10 s i po powrocie do aplikacji (1.1.7)
 - ✅ Nowa ikona: moneta z dolarem jako słońce i palma, ikona adaptacyjna i tematyczna (1.2.0)
+- ✅ Usuwanie konta w aplikacji i na [stronie](https://davit-futures.github.io/SplitFree/usun-konto/), [polityka prywatności](https://davit-futures.github.io/SplitFree/prywatnosc/) (1.2.3)
 - ⏳ Eksport CSV/PDF, statystyki
 
 ## Architektura
@@ -92,3 +93,11 @@ node scripts/changelog_md.mjs --check   # CHANGELOG.md + CHANGELOG.en.md z src/d
 - `runtimeVersion` z fingerprintu pilnuje, żeby aktualizacja nie trafiła do niezgodnego buildu. Workflow „EAS update” sprawdza przed publikacją, czy jest gotowy APK z tym samym fingerprintem, i zatrzymuje się z błędem, gdy go nie ma (chyba że ten sam commit ma `[build]`).
 - Aplikacja sprawdza aktualizacje przy starcie (expo-updates, `ON_LOAD`), a potem co 30 minut i po powrocie do aplikacji (`src/components/LiveUpdateBanner.tsx`). Pobrana aktualizacja pokazuje pasek „Uruchom ponownie”, nowy APK na GitHub Releases pasek „Pobierz”.
 - Mało danych: aktualizacje przychodzą jako różnica bajtkodu Hermes względem poprzedniej (bundle diffing EAS Update, domyślnie od SDK 56, a od SDK 58 build wysyła też bundel z APK, więc i pierwsza aktualizacja po instalacji jest różnicą). Pliki (ikony, fonty), które już są w APK, nie są pobierane ponownie. APK (od 1.1.0): tylko arm64, R8 (minify + shrinkResources), skompresowany bundel JS (`enableBundleCompression`) i skompresowane biblioteki `.so` (`useLegacyPackaging`), co zmniejsza plik do pobrania kosztem nieco wolniejszego pierwszego startu i większego miejsca po instalacji. Ikony importujemy pojedynczo (`@expo/vector-icons/Ionicons`), bo import z `@expo/vector-icons` dokłada wszystkie zestawy (3,9 MB fontów).
+
+### Google Play
+
+- Plik AAB do sklepu: *Actions → EAS build → Run workflow*, platforma `android`, profil `production`. Przed każdym kolejnym buildem podnieś `versionCode` w `app.json`.
+- Kanały EAS Update: `preview` = APK ze strony, `production` = Google Play. Workflow „EAS update” publikuje na obu. Tylko APK ze strony proponuje pobranie nowego APK (`offersApk` w `src/updates.ts`), bo Google Play zabrania aplikacjom instalować się spoza sklepu.
+- Konto dla recenzentów Google: `play.review@davit.com.pl`, jedyne z hasłem. Hasło jest w sekrecie `PLAY_REVIEW_PASSWORD`, a workflow „Supabase” zakłada konto i co 3 dni sprawdza, że istnieje.
+- Grafiki do sklepu są w `store/google-play/` (`scripts/store_graphics.cjs`).
+- Usuwanie konta: funkcja `delete_my_account()` w `schema.sql`. Workflow „Supabase” sprawdza ją na koncie próbnym po każdym wgraniu schematu.
