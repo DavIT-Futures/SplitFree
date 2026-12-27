@@ -69,4 +69,16 @@ describe('exchange rates', () => {
     expect(await findRate('PLN', 'PLN', '2026-12-14', f)).toMatchObject({ rate: 1_000_000 });
     expect(f).not.toHaveBeenCalled();
   });
+
+  it('rejects non-object payloads and invalid or corrupt saved cache entries', async () => {
+    expect(parseFrankfurter(null, 'EUR', 'PLN')).toBeNull();
+    expect(parseFrankfurter('4.25', 'EUR', 'PLN')).toBeNull();
+
+    const off = net('offline', 'offline');
+    mockMeta.set('rate:EUR:PLN', '{bad json');
+    expect(await findRate('EUR', 'PLN', '2026-12-17', off.fetchFn, NOW)).toBeNull();
+
+    mockMeta.set('rate:EUR:PLN', JSON.stringify({ rate: 0, date: '2026-12-17' }));
+    expect(await findRate('EUR', 'PLN', '2026-12-17', off.fetchFn, NOW)).toBeNull();
+  });
 });
