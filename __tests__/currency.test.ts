@@ -91,4 +91,17 @@ describe('the same on every phone', () => {
     expect(byId(one)).toEqual(byId(two));
     expect(byId(one)).toEqual({ a: 21269, b: 21268 });
   });
+
+  it('breaks identical remainder ties by member id regardless of input order', () => {
+    const shares = [
+      { memberId: 'zoe', amount: 1 },
+      { memberId: 'amy', amount: 1 },
+      { memberId: 'bob', amount: 0 },
+    ];
+    const forward = convertShares(2, shares, 1_500_000).shares;
+    const reversed = convertShares(2, [...shares].reverse(), 1_500_000).shares;
+    const byId = (x: { memberId: string; amount: number }[]) => Object.fromEntries(x.map((s) => [s.memberId, s.amount]));
+    expect(byId(forward)).toEqual({ amy: 2, zoe: 1, bob: 0 });
+    expect(byId(reversed)).toEqual(byId(forward));
+  });
 });
